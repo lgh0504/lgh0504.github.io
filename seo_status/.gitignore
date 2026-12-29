@@ -1,0 +1,4 @@
+# Local SEO tracking data and UI stay out of GitHub Pages.
+*
+!.gitignore
+!README.md

@@ -15,9 +15,27 @@
 | `assets/personal.css`、`assets/catalog.js` | 主页和目录样式、搜索、筛选与计数 |
 | `assets/reader.css`、`assets/reader.js` | 可复用的阅读页样式、手机目录与跨语言章节定位 |
 | `sitemap.xml`、`robots.txt` | 给搜索引擎的网址清单和爬虫规则。新增、改名或移除公开页面时，同步改 `sitemap.xml` |
+| `googleac074086bf013389.html` | Google Search Console 所有权验证文件。与 `index.html` 同级保留，勿移动、改名、改写或删除 |
 | `.nojekyll` | 保留这个空文件，按静态文件发布 |
-| [seo/README.md](seo/README.md)、[seo/checklist.md](seo/checklist.md) | 逐篇 SEO 规范、双语元数据模板与 Google、ChatGPT、Claude 搜索验证 |
+| [seo/README.md](seo/README.md)、[seo/checklist.md](seo/checklist.md)、[seo/google_search_console.md](seo/google_search_console.md) | 逐篇 SEO 规范、双语元数据模板、Google、ChatGPT、Claude 搜索验证，以及 Search Console 提交步骤 |
 | `README.md`、`AGENTS.md` | 维护说明。网站不加载这两个文件 |
+
+## Google 搜索设置与新文章发布
+
+**在同一个站点发布新文章，无需重新验证网站。** 当前 Search Console 资源的[网址前缀](https://support.google.com/webmasters/answer/34592?hl=zh-Hans)是 `https://lgh0504.github.io/`，覆盖其下的 `research/` 和未来的 `notes/`。如果以后更换域名或协议，先检查新网址是否仍在已验证资源的范围内。
+
+### 长期保留网站验证文件
+
+Google 会[定期复查所有权](https://support.google.com/webmasters/answer/9008080?hl=zh-Hans)。本站从 `main` 根目录发布，须让[原验证地址](https://lgh0504.github.io/googleac074086bf013389.html)持续返回 HTTP 200 和 Google 提供的原文。整理目录或重新生成站点时保留这个文件，不复制到各研究项目，不加入导航或站点地图。常规发文无需修改 `robots.txt`。
+
+### 每次新增研究报告
+
+完整操作顺序见[新文章上线指南](seo/publishing_guideline.md)，覆盖首次发布、补发译文、正文更新及上线后复查。
+
+1. **准备文章。** 按[逐篇 SEO 清单](seo/checklist.md)填写每种语言的标题、摘要和正文，核对各自的 `canonical` 及中英文互指的 `hreflang`。
+2. **更新目录和地图。** 在相应语言的研究目录添加正文链接。在根目录 [sitemap.xml](sitemap.xml) 中为每个新发布的 HTML 正文加入一个正式网址。中英文同时发布就加两条，不加 TXT 或章节锚点。只更新正文且网址不变时，不重复添加。
+3. **上线后检查。** 确认新网址可访问。Google 成功读取过[站点地图](https://support.google.com/webmasters/answer/7451001?hl=zh-Hans)后会定期重抓，日常发文通常无需再次提交。若持续显示“无法抓取”，先检查地图详情和线上文件，解决问题后再提交。
+4. **按需请求收录。** 重要新文章可在 Search Console 的“网址检查”中分别测试中英文正式网址，各点一次“请求编入索引”。[重复请求不会加快抓取](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl?hl=zh-cn)。稍后查看实际索引状态，区分“已请求”和“已收录”。详见 [Search Console 操作说明](seo/google_search_console.md)。
 
 ## 内容归类
 
