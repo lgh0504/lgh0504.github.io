@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Guanhao Liu"><title>Polymarket Latency Arbitrage After NEX: Why It Stopped Working</title>
+<meta name="description" content="Backtest of BTC 5-minute latency arbitrage from Binance to Polymarket: profitable for 41 days before the NEX engine, losing money in the week after it.">
+<link rel="canonical" href="https://lgh0504.github.io/research/binance-polymarket/report_en.html">
+<link rel="alternate" hreflang="en" href="https://lgh0504.github.io/research/binance-polymarket/report_en.html">
+<link rel="alternate" hreflang="zh-CN" href="https://lgh0504.github.io/research/binance-polymarket/report_zh.html">
+<link rel="alternate" hreflang="x-default" href="https://lgh0504.github.io/research/binance-polymarket/report_en.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Polymarket Latency Arbitrage After NEX: Why It Stopped Working">
+<meta property="og:description" content="Backtest of BTC 5-minute latency arbitrage from Binance to Polymarket: profitable for 41 days before the NEX engine, losing money in the week after it.">
+<meta property="og:url" content="https://lgh0504.github.io/research/binance-polymarket/report_en.html">
+<meta property="og:image" content="https://lgh0504.github.io/research/binance-polymarket/fig0-1-story.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Binance–Polymarket Latency Arbitrage on Order Book Imbalance: How a Faster Engine Ended Our Edge", "description": "Backtest of BTC 5-minute latency arbitrage from Binance to Polymarket: profitable for 41 days before the NEX engine, losing money in the week after it.", "inLanguage": "en", "mainEntityOfPage": "https://lgh0504.github.io/research/binance-polymarket/report_en.html", "image": "https://lgh0504.github.io/research/binance-polymarket/fig0-1-story.png", "author": {"@type": "Person", "name": "Guanhao Liu", "alternateName": "lgh0504", "url": "https://lgh0504.github.io/"}, "datePublished": "2026-12-30"}</script>
+<script>document.documentElement.className = 'js'</script><style>
+:root { color-scheme: light; --ink:#1c1f23; --muted:#656b73; --rule:#dfe3e8; --tint:#f5f7f9; --mark:#c2521a; }
+* { box-sizing: border-box; }
+body { margin:0; background:#fff; color:var(--ink); font:17px/1.8 "PingFang SC","Hiragino Sans GB","Noto Sans SC",-apple-system,"Segoe UI",sans-serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 56px 24px 96px; }
+main > * { max-width: 760px; margin-left:auto; margin-right:auto; }
+h1 { font-size: 2rem; line-height:1.35; margin-top:0; margin-bottom:12px; text-wrap:balance; }
+h2 { font-size: 1.4rem; line-height:1.4; margin-top:56px; margin-bottom:12px; padding-top:20px; border-top:1px solid var(--rule); }
+p, ul, ol { margin-top:12px; margin-bottom:12px; }
+ul, ol { padding-left:1.5em; }
+li { margin:6px 0; }
+a { color:#1757ac; }
+blockquote { margin-top:16px; margin-bottom:16px; padding:10px 18px; background:var(--tint); border-radius:6px; }
+blockquote p { margin:0; }
+blockquote.meta { background:none; padding:0; color:var(--muted); font-size:.85rem; line-height:1.7; }
+figure { max-width:1000px; margin-top:28px; margin-bottom:28px; }
+figure img { display:block; width:100%; height:auto; }
+figure.small { max-width:760px; }
+figcaption { max-width:760px; margin:12px auto 0; color:var(--muted); font-size:.88rem; line-height:1.7; }
+.table { overflow-x:auto; margin-top:18px; margin-bottom:18px; }
+table { border-collapse:collapse; width:100%; font-size:.95rem; line-height:1.6; font-variant-numeric:tabular-nums; }
+th, td { padding:9px 12px; border-bottom:1px solid var(--rule); text-align:left; vertical-align:top; }
+th { font-weight:600; border-bottom:2px solid var(--ink); }
+nav { margin-top:28px; margin-bottom:8px; padding:14px 18px; background:var(--tint); border-radius:6px; font-size:.92rem; }
+nav a { display:block; color:inherit; text-decoration:none; padding:2px 0; }
+nav a:hover, nav a:focus-visible { color:var(--mark); text-decoration:underline; }
+@media (max-width:600px) { body { font-size:16px; } main { padding:32px 16px 64px; } h1 { font-size:1.6rem; } th, td { padding:8px; } }
+@media print { h2, figure, table { break-inside:avoid; } nav { display:none; } }
+
+header { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:20px; height:48px; padding:0 24px; background:#fff; border-bottom:1px solid var(--rule); }
+header strong { font-size:1rem; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+header a { flex:none; font-size:.92rem; text-decoration:none; }
+header .language { margin-left:auto; padding:3px 12px; border:1px solid var(--rule); border-radius:6px; }
+.cover { margin-bottom:56px; }
+.cover h1 { margin:0 0 10px; font-size:2.1rem; font-weight:700; line-height:1.3; text-wrap:balance; }
+.cover h1 + p { margin:0; color:var(--muted); }
+.cover .note { margin:22px 0 0; padding:12px 18px; background:var(--tint); border-radius:6px; font-size:.95rem; }
+h2 { font-size:2rem; line-height:1.35; margin-top:0; padding-top:0; border-top:0; text-wrap:balance; }
+.cover + h2 { font-size:1.6rem; }
+h3 { font-size:1.4rem; line-height:1.4; margin-top:56px; margin-bottom:12px; padding-top:20px; border-top:1px solid var(--rule); scroll-margin-top:60px; }
+@media (max-width:600px) { .cover h1, h2 { font-size:1.6rem; } .cover + h2 { font-size:1.35rem; } }
+.page { display:grid; grid-template-columns:270px minmax(0,1fr); }
+aside { position:sticky; top:48px; align-self:start; height:calc(100vh - 48px); overflow-y:auto; padding:28px 12px 28px 24px; border-right:1px solid var(--rule); font-size:.92rem; line-height:1.5; }
+aside nav { margin:0; padding:0; background:none; font-size:inherit; }
+aside nav a { padding:7px 12px; border-radius:6px; }
+aside nav a[aria-current] { background:var(--tint); font-weight:600; }
+aside .sections { padding:2px 0 8px 14px; }
+aside .sections a { padding:4px 12px; color:var(--muted); font-size:.92em; }
+main { width:100%; padding-top:44px; }
+main article > * { max-width:760px; margin-left:auto; margin-right:auto; }
+main article > figure { max-width:1000px; }
+main article > figure.small { max-width:760px; }
+.turn { display:flex; justify-content:space-between; gap:16px; margin-top:64px; padding-top:20px; border-top:1px solid var(--rule); font-size:.95rem; }
+.turn a { text-decoration:none; }
+.turn a:last-child { text-align:right; margin-left:auto; }
+tfoot td { border:0; padding-top:6px; color:var(--muted); font-size:.82rem; -webkit-user-select:none; user-select:none; }
+.rights { margin-top:28px; color:var(--muted); font-size:.85rem; }
+a:focus-visible { outline:2px solid #1757ac; outline-offset:2px; }
+article { scroll-margin-top:92px; }
+.js article:not(.on), .js .sections:not(.on) { display:none; }      /* without scripts the whole report is one long page */
+@media (max-width:860px) { .page { display:block; } aside { position:static; height:auto; padding:12px 16px; border-right:0; border-bottom:1px solid var(--rule); } aside .sections, aside .sections.on { display:none; } header { padding:0 16px; } }
+@media print { h3 { break-after:avoid; } header, aside, .turn { display:none; } .page { display:block; } .js article:not(.on) { display:block; } article { break-before:page; } }
+</style></head>
+<body><header><a href="../index.html">← Research</a><strong>Binance–Polymarket Latency Arbitrage on Order Book Imbalance: How a Faster Engine Ended Our Edge</strong><a class="language" href="report_zh.html" hreflang="zh-CN" lang="zh-CN">中文</a></header>
+<div class="page"><aside><nav aria-label="Chapters"><a href="#c0" data-go="0">0&ensp;The whole story on one page</a><div class="sections" data-ch="0"><a href="#c0-0">In short</a><a href="#c0-1">What happened on Polymarket</a><a href="#c0-2">The story</a><a href="#c0-3">What we learned</a><a href="#c0-4">Disclaimer</a></div><a href="#c1" data-go="1">1&ensp;Where the profit came from</a><div class="sections" data-ch="1"><a href="#c1-0">Key points</a><a href="#c1-1">1.1 The market</a><a href="#c1-2">1.2 Timeline of one trade</a><a href="#c1-3">1.3 Step 1: predict where BTC goes next</a><a href="#c1-4">1.4 Step 2: after we buy, BTC moves and Polymarket follows</a><a href="#c1-5">1.5 The math</a></div><a href="#c2" data-go="2">2&ensp;From order book to prediction</a><div class="sections" data-ch="2"><a href="#c2-0">Key points</a><a href="#c2-1">2.1 How the order book becomes a prediction</a><a href="#c2-2">2.2 Almost the same in-sample and out-of-sample</a><a href="#c2-3">2.3 Why the details are left out</a></div><a href="#c3" data-go="3">3&ensp;Before NEX: how much it made</a><div class="sections" data-ch="3"><a href="#c3-0">Key points</a><a href="#c3-1">3.1 Backtest results</a><a href="#c3-2">3.2 How strict the backtest is</a><a href="#c3-3">3.3 Why it made money</a></div><a href="#c4" data-go="4">4&ensp;After NEX: the profit is gone</a><div class="sections" data-ch="4"><a href="#c4-0">Key points</a><a href="#c4-1">4.1 What NEX changed</a><a href="#c4-2">4.2 Same strategies, opposite result</a><a href="#c4-3">4.3 Would more speed help?</a><a href="#c4-4">4.4 Why the data is so short</a></div><a href="#c5" data-go="5">5&ensp;How market makers work now</a><div class="sections" data-ch="5"><a href="#c5-0">Key points</a><a href="#c5-1">5.1 The fastest cancel against the fastest taker order</a><a href="#c5-2">5.2 They cancel when the Binance book becomes unbalanced</a><a href="#c5-3">5.3 They may use a faster Binance feed</a><a href="#c5-4">5.4 How they work</a><a href="#c5-5">5.5 Why more speed is still not enough</a></div><a href="#c6" data-go="6">6&ensp;The decision to stop</a><div class="sections" data-ch="6"><a href="#c6-0">Key points</a><a href="#c6-1">6.1 Who makes money in this market</a><a href="#c6-2">6.2 What we tried</a><a href="#c6-3">6.3 The decision</a><a href="#c6-4">6.4 When to look again</a><a href="#c6-5">6.5 What we keep</a></div></nav></aside><main>
+<article id="c0" data-ch="0">
+<div class="cover"><h1>Binance–Polymarket Latency Arbitrage on Order Book Imbalance: How a Faster Engine Ended Our Edge</h1><p>BTC 5-minute markets, a backtest study<br>By Guanhao Liu (lgh0504), independent engineer, with the help of Claude Code and Codex<br>Published <time datetime="2026-12-30">2026-12-30</time><br><a href="https://github.com/lgh0504">github.com/lgh0504</a> · <a href="mailto:lgh0504@gmail.com">lgh0504@gmail.com</a></p><p class="note">The author directed the research and made the decisions. The text was written mainly by Claude and reviewed by a human. Some details of the model and the strategies are kept private. If you want to know more, please contact the author (see <a href="#c2-3">2.3</a>). <strong>Short on time?</strong> Give it to your AI and ask anything you want to know. <a href="report_en.txt">Text version for your AI</a></p></div>
+<h2>Chapter 0: The whole story on one page</h2>
+<h3 id="c0-0">In short</h3>
+<p><strong>We used pressure in the Binance order book to predict BTC's next few seconds, and bought on Polymarket before it caught up. That made money in backtests. Then Polymarket launched NEX, a faster engine. The profit disappeared, and we stopped.</strong></p>
+<p><strong>Even the best case only breaks even.</strong> With a high-speed network (quoted by sales at about $1,500 a month), colocation in London and a London PrivateLink connection all counted in, our fastest order arrives after about 123 ms. In the backtest at that speed, over four and a half days VT4 made $17 and VT5 lost $139, before the network cost. There is no more time to save on the route (see <a href="#c4">Chapter 4</a>).</p>
+<p><strong>VT4 and VT5</strong> are our two strategies. They use the same predictions but were built for different signal times from Tokyo to London:</p>
+<ul>
+<li><strong>VT4:</strong> about 100 ms.</li>
+<li><strong>VT5:</strong> about 70 ms, a faster line.</li>
+</ul>
+<p>To be careful, the backtest in <a href="#c3">Chapter 3</a> uses slower times: 120 ms for VT4 and 80 ms for VT5.</p>
+<h3 id="c0-1">What happened on Polymarket</h3>
+<p>NEX is Polymarket's new <strong>matching engine</strong>, the system that pairs buy orders with sell orders.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>2026</th>
+<th>What changed</th>
+<th>When our order arrived</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before Dec 14</td>
+<td>Old engine: follows BTC after about 0.7 s</td>
+<td>Usually still the old price</td>
+</tr>
+<tr>
+<td><strong>Dec 14</strong></td>
+<td><strong>NEX goes live</strong>: follows in about 0.1 s</td>
+<td>The price had usually moved</td>
+</tr>
+<tr>
+<td>Dec 18 and 21</td>
+<td>Taker wait cut from 150 ms to 50 ms</td>
+<td>Still not fast enough</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<figure class=small><img src="fig0-1-story.png" width="1632" height="714" loading="lazy" alt="Before and after NEX: Polymarket reacts in 0.7 s, then 0.1 s; our average profit per trade goes from +$7.7 to −$4.0"><figcaption>Figure 0.1</figcaption></figure>
+<p>The right-hand chart compares backtests of about one week each before and after NEX: Dec 8 to 14, and Dec 14 to 21. We saw no sign that NEX made our predictions worse (see <a href="#c4">Chapter 4</a>). Polymarket got faster.</p>
+<h3 id="c0-2">The story</h3>
+<ol>
+<li><strong>How it made money.</strong> Pressure shows up in the Binance order book first, BTC moves next, and Polymarket follows last. We predicted the move and bought while the old price was still there. (<a href="#c1">Chapter 1</a>)</li>
+<li><strong>The predictions hold up.</strong> On data the model had never seen, it did almost as well. (<a href="#c2">Chapter 2</a>)</li>
+<li><strong>It used to be profitable.</strong> In a 41-day backtest before NEX, our two strategies made about $40,000 and $54,000, at 100 shares per trade. (<a href="#c3">Chapter 3</a>)</li>
+<li><strong>Then it stopped working.</strong> After NEX, the same strategies lost money. The cheap price was gone when we bought, and we were late again when we sold. (<a href="#c4">Chapter 4</a>)</li>
+<li><strong>Who is faster than us.</strong> When the Binance order book becomes unbalanced, market makers cancel within about 0.1 seconds. They can cancel with no wait. Our taker orders must wait 50 ms. So however fast we get, we can only get ahead of the slow market makers. (<a href="#c5">Chapter 5</a>)</li>
+<li><strong>The decision.</strong> We tried several other approaches, and none was proven to make money. Across the whole market, even market makers together earned close to zero, before platform rebates. So we stopped. (<a href="#c6">Chapter 6</a>)</li>
+</ol>
+<h3 id="c0-3">What we learned</h3>
+<ul>
+<li><strong>A correct prediction is not a profit.</strong> You also have to get the price before others do.</li>
+<li><strong>The profit came from others being slow.</strong> When they got faster, it was gone.</li>
+<li><strong>The rules can change.</strong> One new engine turned a profitable strategy into a losing one.</li>
+</ul>
+<p>All our profits and losses are from backtests, not live trading. We made the backtests hard on ourselves: they replay the real order book to the millisecond and include fees and the main delays. The time for market data to reach us and for the model to run is not counted separately, so the results may be somewhat optimistic. NEX has been live for only two weeks, so the results after it cover just a few days (see <a href="#c4">Chapter 4</a>).</p>
+<h3 id="c0-4">Disclaimer</h3>
+<ul>
+<li><strong>No real money.</strong> Every profit and loss shown for our strategies comes from backtests or simulations on past market data, not from real trading.</li>
+<li><strong>Real trading can differ from a backtest.</strong> Real orders may be slower, may not fill, or may fill at a worse price. Past results do not predict future results.</li>
+<li><strong>For research and discussion only.</strong> This is not investment advice, and not an invitation to trade.</li>
+<li><strong>The data may contain errors or gaps.</strong> We do not guarantee that the content is accurate or complete. You use this report at your own risk, and the author is not liable for any loss that results from it.</li>
+</ul>
+<div class="turn"><span></span><a href="#c1">Next: Where the profit came from</a></div><p class="rights">All strategy profits and losses are backtests or simulations, not real trading. Not investment advice. See the <a href="#c0-4">disclaimer</a>.<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. All rights reserved. Please credit the source when you quote or reuse any figure, table or text.</p></article>
+<article id="c1" data-ch="1">
+<h2>Chapter 1: Where the profit came from</h2>
+<h3 id="c1-0">Key points</h3>
+<ol>
+<li>The order of events: pressure appears in the Binance order book → <strong>our model gives a prediction signal</strong> → BTC moves → the YES price on Polymarket follows.</li>
+<li><strong>The profit comes from one trade in two steps:</strong>
+<ul>
+<li><strong>Step 1: predict where BTC goes next.</strong> Buy as soon as the signal appears.</li>
+<li><strong>Step 2: wait for BTC to move.</strong> Polymarket follows, and the position gains.</li>
+</ul>
+</li>
+<li>This only works if Polymarket still shows the old price when our order arrives. On the old engine it did. On NEX, most of the move is over by then, and what is left does not cover the costs.</li>
+<li>This is not risk-free arbitrage. A wrong prediction or a late order loses money.</li>
+</ol>
+<h3 id="c1-1">1.1 The market</h3>
+<p>Every 5 minutes, Polymarket opens a new market: will BTC go up or down?</p>
+<ul>
+<li>Buy YES if you think up, NO if you think down. Each share pays $1 if you are right and $0 if you are wrong.</li>
+<li>A YES price of $0.50 means the market sees about a 50% chance of up.</li>
+<li>You can sell before the market ends. You do not have to wait for the result.</li>
+<li>When BTC moves, the chances change, so the YES price should change too.</li>
+</ul>
+<p>BTC moves on Binance first, and Polymarket adjusts its prices afterwards. <strong>When it adjusts slowly, the old price can still be bought.</strong></p>
+<h3 id="c1-2">1.2 Timeline of one trade</h3>
+<figure><img src="fig1-1-timeline.png" width="1760" height="1728" loading="lazy" alt="Order of the pressure signal, Binance and Polymarket"><figcaption>Figure 1.1</figcaption></figure>
+<p><strong>Read the figure in two parts:</strong></p>
+<ul>
+<li><strong>Before the pressure:</strong> both sides of the order book are about equal, with no direction. Prices on Binance and Polymarket barely move, and there is nothing to trade.</li>
+<li><strong>During the pressure</strong> (orange): the order book starts to lean to one side, and a few hundred milliseconds later Binance jumps. On the old engine, the pressure was already over and Polymarket had hardly moved. <strong>That gap was our opportunity.</strong> On NEX, Polymarket starts to follow before the pressure ends, so the gap is almost gone.</li>
+</ul>
+<p><strong>The orange triangle is the pressure signal.</strong> From here the order book leans to one side, which suggests BTC will rise, while the price is still flat. The dashed arrow shows the direction of the signal. The blue line shows what really happened next. The triangle and the orange area are an illustration, not the real strategy signal: the pressure is still weak here and its start is not fixed, so it is not the time by which we lead. For what happens after a real signal, see the bottom row.</p>
+<p><strong>The bottom row is our order.</strong> We send it as soon as a real strategy signal appears. On the old engine it gets price A, still the old price. On NEX it gets price B, already about 4 cents more expensive. The figure uses the taker wait of those days, 150 ms on the old engine and 100 ms on NEX, so the orders arrive at 220 ms and 170 ms.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th style="text-align:right">Old engine (12-10, 12-11)</th>
+<th style="text-align:right">NEX (12-16, 12-17)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① Pressure lasts (before the jump → after the jump)</td>
+<td style="text-align:right">700 → 170 ms</td>
+<td style="text-align:right">330 → 140 ms</td>
+</tr>
+<tr>
+<td>Pressure in the 200 ms before the jump, from −1 to 1</td>
+<td style="text-align:right">+0.10</td>
+<td style="text-align:right">+0.07</td>
+</tr>
+<tr>
+<td>② Jump in Binance futures</td>
+<td style="text-align:right">about 3.9 bp</td>
+<td style="text-align:right">about 3.8 bp</td>
+</tr>
+<tr>
+<td>③ YES starts to move (by 1 cent), median</td>
+<td style="text-align:right"><strong>674 ms</strong></td>
+<td style="text-align:right"><strong>110 ms</strong></td>
+</tr>
+<tr>
+<td>Total YES move after 3 seconds</td>
+<td style="text-align:right">7.5 cents</td>
+<td style="text-align:right">7.9 cents</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>The jumps are about the same size, and YES ends up moving about as far. <strong>The main difference is speed.</strong></p>
+<h3 id="c1-3">1.3 Step 1: predict where BTC goes next</h3>
+<p>Our model reads the pressure in the Binance order book, together with the trades, and predicts which way BTC goes next. <strong>As soon as the signal appears, we buy.</strong></p>
+<figure class=small><img src="fig1-2-trend.png" width="1280" height="704" loading="lazy" alt="The more confident the model, the more often BTC moves as predicted: from its strongest 30% of predictions to its strongest 1%, each step is higher, and all are above having no model; the figure shows no numbers"><figcaption>Figure 1.2</figcaption></figure>
+<p><strong>The more confident the model is, the more often BTC moves the way it predicted</strong>, and it is always better than having no model.</p>
+<p><strong>Better predictions earn more per share.</strong> In backtests, taking only the more confident signals earned more per share, but gave fewer trades.</p>
+<h3 id="c1-4">1.4 Step 2: after we buy, BTC moves and Polymarket follows</h3>
+<p>We send the order as soon as the signal appears. It travels for 70 ms, then waits for the PM taker latency (now 50 ms) before it can fill.</p>
+<p><strong>How far has our side already risen when the order arrives?</strong> The table shows the average change in the best ask after real strategy signals:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>After the signal</th>
+<th style="text-align:right">Old engine (313 signals)</th>
+<th style="text-align:right">NEX (202 signals)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Order arrives and we buy</td>
+<td style="text-align:right"><strong>+0.3 cents (price A)</strong></td>
+<td style="text-align:right"><strong>+3.7 cents (price B)</strong></td>
+</tr>
+<tr>
+<td>5 seconds</td>
+<td style="text-align:right">+6.0 cents</td>
+<td style="text-align:right">+5.2 cents</td>
+</tr>
+<tr>
+<td><strong>Still to gain after we buy</strong></td>
+<td style="text-align:right"><strong>5.8 cents</strong></td>
+<td style="text-align:right"><strong>1.5 cents</strong></td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>If we assume a price near 0.50, buying and selling costs about 3.5 cents (see 1.5). So:</p>
+<ul>
+<li><strong>Old engine:</strong> we bought at the old price and kept the move that followed. After costs, there was profit left.</li>
+<li><strong>NEX:</strong> the move after the signal is about as large, but most of it happens before our order arrives. The rest does not cover the costs. This is the subject of <a href="#c4">Chapter 4</a>.</li>
+</ul>
+<p>The 5 seconds are only for comparing when we get in. Real trades are usually held longer, so this table cannot be compared directly with the profit per trade in <a href="#c4">Chapter 4</a>.</p>
+<h3 id="c1-5">1.5 The math</h3>
+<blockquote>
+<p>Net profit per share = sell price − buy price − two taker fees</p>
+</blockquote>
+<ul>
+<li>Each fee = 0.05 × p × (1 − p). It is highest at a price of 0.50, at 1.25 cents per share.</li>
+<li>The gap between the best bid and the best ask is about 1 cent.</li>
+<li><strong>Assuming</strong> we buy and sell near 0.50, one round trip costs about <strong>3.5 cents</strong>. YES has to move further than that in our favor to make money. We use 0.50 only to keep the math simple; it is not a real fill price. The further the price is from 0.50, the lower the fee.</li>
+</ul>
+<p><strong>Two examples from real market data.</strong> Assume the signal appears exactly at the jump. We order at once, buy at the best ask when the order arrives, and sell at the best bid 2 seconds after the jump:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align:right">Old engine, 12-10 07:20:31 UTC</th>
+<th style="text-align:right">NEX, 12-16 13:40:29 UTC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direction</td>
+<td style="text-align:right">Down, buy NO</td>
+<td style="text-align:right">Down, buy NO</td>
+</tr>
+<tr>
+<td>Best NO ask at the jump</td>
+<td style="text-align:right">0.50</td>
+<td style="text-align:right">0.74</td>
+</tr>
+<tr>
+<td>Buy price</td>
+<td style="text-align:right"><strong>0.50, still the old price</strong></td>
+<td style="text-align:right"><strong>0.76, already higher</strong></td>
+</tr>
+<tr>
+<td>Sell price 2 seconds later</td>
+<td style="text-align:right">0.54</td>
+<td style="text-align:right">0.75</td>
+</tr>
+<tr>
+<td>Price difference</td>
+<td style="text-align:right">+4.0 cents</td>
+<td style="text-align:right">−1.0 cents</td>
+</tr>
+<tr>
+<td>Two fees</td>
+<td style="text-align:right">−2.5 cents</td>
+<td style="text-align:right">−1.8 cents</td>
+</tr>
+<tr>
+<td><strong>Net profit per share</strong></td>
+<td style="text-align:right"><strong>+1.5 cents</strong></td>
+<td style="text-align:right"><strong>−2.8 cents</strong></td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<div class="turn"><a href="#c0">Previous: The whole story on one page</a><a href="#c2">Next: From order book to prediction</a></div><p class="rights">All strategy profits and losses are backtests or simulations, not real trading. Not investment advice. See the <a href="#c0-4">disclaimer</a>.<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. All rights reserved. Please credit the source when you quote or reuse any figure, table or text.</p></article>
+<article id="c2" data-ch="2">
+<h2>Chapter 2: From order book to prediction</h2>
+<h3 id="c2-0">Key points</h3>
+<ol>
+<li>Pressure in the Binance order book hints at where BTC goes next.</li>
+<li>Our model reads this pressure and gives a signal when it is confident.</li>
+<li>The model's predictive power was confirmed out-of-sample, and it still holds after NEX. <strong>The profit disappeared mainly because we were too slow, not because the model failed.</strong></li>
+</ol>
+<h3 id="c2-1">2.1 How the order book becomes a prediction</h3>
+<figure class=small><img src="fig2-1-flow.png" width="1285" height="544" loading="lazy" alt="From order book to prediction"><figcaption>Figure 2.1</figcaption></figure>
+<ol>
+<li><strong>Look at the order book.</strong> With more buy orders than sell orders, the price is more likely to rise. With more sell orders, it is more likely to fall.</li>
+<li><strong>The model decides.</strong> It combines information from the order book and the trades, many times per second.</li>
+<li><strong>Give a signal.</strong> Most of the time the model is not confident, and we do nothing. When it is, it names a direction: up or down.</li>
+</ol>
+<h3 id="c2-2">2.2 Almost the same in-sample and out-of-sample</h3>
+<figure class=small><img src="fig2-2-in-out-sample.png" width="1280" height="704" loading="lazy" alt="In-sample and out-of-sample results: at every level, out-of-sample is only slightly lower than in-sample; the figure shows no numbers"><figcaption>Figure 2.2</figcaption></figure>
+<ul>
+<li><strong>In-sample:</strong> the data used to train the model.</li>
+<li><strong>Out-of-sample:</strong> data the model has never seen: the 61 days before training and the 28 days after it.</li>
+</ul>
+<p>The out-of-sample results are only slightly lower (a little more so in the 28 days after training). The model learned a real pattern instead of memorizing the training data.</p>
+<h3 id="c2-3">2.3 Why the details are left out</h3>
+<p>Two things are <strong>left out on purpose</strong>:</p>
+<ul>
+<li><strong>The model:</strong> what information it uses, what type of model it is, and how accurate it is. This is also why the figures show no numbers.</li>
+<li><strong>The strategies:</strong> how VT4 and VT5 were built step by step, and the rules they use to buy and sell.</li>
+</ul>
+<p>We built these ourselves and keep the details private. They are written up in two separate documents that are not published.</p>
+<p>This has a cost. From this report alone, readers can see the trend, but <strong>cannot judge how strong the model really is</strong>. The profits and losses are not hidden: both are in <a href="#c3">Chapter 3</a> and <a href="#c4">Chapter 4</a>.</p>
+<p><strong>Want to know more?</strong> You are welcome to contact the author at <a href="mailto:lgh0504@gmail.com">lgh0504@gmail.com</a>. Please say briefly who you are and which part interests you.</p>
+<div class="turn"><a href="#c1">Previous: Where the profit came from</a><a href="#c3">Next: Before NEX: how much it made</a></div><p class="rights">All strategy profits and losses are backtests or simulations, not real trading. Not investment advice. See the <a href="#c0-4">disclaimer</a>.<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. All rights reserved. Please credit the source when you quote or reuse any figure, table or text.</p></article>
+<article id="c3" data-ch="3">
+<h2>Chapter 3: Before NEX: how much it made</h2>
+<h3 id="c3-0">Key points</h3>
+<ol>
+<li>Before NEX, both strategies made money in backtests.</li>
+<li>At 100 shares per trade, the average trade made <strong>$3.9 to $4.7</strong>.</li>
+<li>These results are <strong>out-of-sample</strong>: we fixed the rules first, then tested them on later days.</li>
+</ol>
+<h3 id="c3-1">3.1 Backtest results</h3>
+<figure class=small><img src="fig3-1-profit.png" width="1376" height="736" loading="lazy" alt="Total profit before NEX, Oct 10 to Nov 19, 100 shares per trade, backtest: VT4 reaches +$40,498 and VT5 +$54,283; both lines rise most of the way and flatten at the end"><figcaption>Figure 3.1</figcaption></figure>
+<p>The lines flatten at the end because there were fewer trades, not because the strategies started to lose.</p>
+<p>VT4 and VT5 are our two strategies. They use the same predictions.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>100 shares per trade, 41 days</th>
+<th style="text-align:right">VT4</th>
+<th style="text-align:right">VT5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Total profit</strong></td>
+<td style="text-align:right"><strong>+$40,498</strong></td>
+<td style="text-align:right"><strong>+$54,283</strong></td>
+</tr>
+<tr>
+<td>Average per day</td>
+<td style="text-align:right">+$988</td>
+<td style="text-align:right">+$1,324</td>
+</tr>
+<tr>
+<td>Average per trade</td>
+<td style="text-align:right">+$3.92</td>
+<td style="text-align:right">+$4.68</td>
+</tr>
+<tr>
+<td>Profitable days</td>
+<td style="text-align:right">40 / 41</td>
+<td style="text-align:right">40 / 41</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>This is a backtest, not live trading. Fees at the rate of that time and order latency are already included.</p>
+<p>The 35 days before that, which we used to set the rules, also made money, but less: VT4 +$10,511, VT5 +$20,437. So these 41 days should not be read as the normal level. We later used the same 41 days to compare other settings, so they are no longer completely fresh data. The rules were not changed because of that.</p>
+<h3 id="c3-2">3.2 How strict the backtest is</h3>
+<p>We tried to make the backtest hard on ourselves, not to pick the good cases:</p>
+<ul>
+<li><strong>High resolution.</strong> It replays the real order book, with times to the millisecond.</li>
+<li><strong>Fills at the price on arrival.</strong> We never use the price at the moment of the signal. If the price has moved past our limit when the order arrives, it counts as not filled.</li>
+<li><strong>Only the shares really on the book.</strong> Orders fill from the best price, through at most five price levels. When buying, what is not there counts as not bought. When selling, what is left is sold again later.</li>
+<li><strong>The main delays are included.</strong> Signal travel time, exchange processing, the platform's required wait, and fees.</li>
+<li><strong>Latency on the slow side.</strong> We do not assume our fastest times.</li>
+</ul>
+<p><strong>Not counted separately:</strong> the time for market data to reach us and for the model to run, and the extra delay when the market moves fast. The effect of our own orders on the book afterwards is not counted either. So the results may be somewhat optimistic.</p>
+<p><strong>Not verified:</strong> how far apart the Binance and Polymarket clocks are. Any gap would shift the millisecond figures in this report. The data before and after NEX come from the same sources, so the finding that Polymarket became much faster is less affected.</p>
+<p>The backtests in <a href="#c4">Chapter 4</a> use the same method. Only the part after NEX uses about 3.5 ms for exchange processing, measured by a third party, which is not on the slow side.</p>
+<h3 id="c3-3">3.3 Why it made money</h3>
+<p>Polymarket followed slowly. When the prediction was right, the price usually had not changed yet when our order arrived.</p>
+<p>NEX changed that. See <a href="#c4">Chapter 4</a>.</p>
+<div class="turn"><a href="#c2">Previous: From order book to prediction</a><a href="#c4">Next: After NEX: the profit is gone</a></div><p class="rights">All strategy profits and losses are backtests or simulations, not real trading. Not investment advice. See the <a href="#c0-4">disclaimer</a>.<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. All rights reserved. Please credit the source when you quote or reuse any figure, table or text.</p></article>
+<article id="c4" data-ch="4">
+<h2>Chapter 4: After NEX: the profit is gone</h2>
+<h3 id="c4-0">Key points</h3>
+<ol>
+<li>NEX made Polymarket follow much faster.</li>
+<li>The same strategies went <strong>from making money to losing money</strong>.</li>
+<li>A shorter wait did not save the strategies, because everyone else got faster too.</li>
+<li><strong>Even the best case only breaks even.</strong> With a high-speed network, colocation in London and PrivateLink all counted in, our fastest order arrives after about 123 ms, and the backtest neither makes nor loses money.</li>
+</ol>
+<h3 id="c4-1">4.1 What NEX changed</h3>
+<p>NEX is Polymarket's new matching engine, <a href="https://status.polymarket.com/cmxlnvv0u0bjq1bpdgmc602gc">live since 2026-12-14</a>.</p>
+<p>After a big BTC jump, the YES price used to start following after about <strong>0.7 seconds</strong>. Now it takes about <strong>0.1 seconds</strong> (see Figure 1.1 in <a href="#c1">Chapter 1</a>). Before, the price usually had not changed when our order arrived. Now it usually has.</p>
+<p><strong>Could a faster Binance be the reason?</strong> About one day after NEX went live, Binance also doubled the speed of one of its order book feeds. We measured the two changes separately:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>About one day each</th>
+<th style="text-align:right">How soon YES starts to follow a big BTC jump</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Old engine</td>
+<td style="text-align:right">About 0.75 s</td>
+</tr>
+<tr>
+<td><strong>NEX live, Binance not yet faster</strong></td>
+<td style="text-align:right"><strong>About 0.11 s</strong></td>
+</tr>
+<tr>
+<td>NEX live, Binance faster too</td>
+<td style="text-align:right">About 0.12 s</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="2">© lgh0504</td></tr></tfoot></table></div>
+<p><strong>The speed-up came with NEX, not with the faster Binance feed.</strong> Still, each period is only one day, and we cannot rule out that market makers upgraded their own systems on the same day.</p>
+<h3 id="c4-2">4.2 Same strategies, opposite result</h3>
+<figure class=small><img src="fig4-1-before-after.png" width="1280" height="704" loading="lazy" alt="Average profit per trade, 100 shares, backtest: VT4 +$7.44 before NEX and −$4.38 after; VT5 +$7.98 before and −$3.68 after"><figcaption>Figure 4.1</figcaption></figure>
+<p>The strategies did not change. The prices our orders met did. <strong>We were late both when buying and when selling.</strong> We broke down two days, Dec 19 and 20. From largest to smallest, the losses came from:</p>
+<ol>
+<li><strong>Selling too low.</strong> When we wanted to sell, buyers had already lowered their price.</li>
+<li><strong>Not getting filled.</strong> The price had already passed our limit, and most of the trades we missed were good ones.</li>
+<li><strong>Buying too high.</strong> We got the shares, but no longer at the cheap price.</li>
+</ol>
+<p><strong>If orders could fill instantly, the same signals would still make money:</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>After NEX, average per trade (100 shares)</th>
+<th style="text-align:right">VT4</th>
+<th style="text-align:right">VT5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assuming no delay</td>
+<td style="text-align:right">+$6.91</td>
+<td style="text-align:right">+$7.44</td>
+</tr>
+<tr>
+<td><strong>With delay</strong></td>
+<td style="text-align:right"><strong>−$4.38</strong></td>
+<td style="text-align:right"><strong>−$3.68</strong></td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>No delay is impossible in practice. It only shows that <strong>we lost mainly on speed.</strong> Before NEX, also assuming no delay, the average was +$8.95 and +$9.55 per trade. So of the roughly $12 lost per trade, about $2 has nothing to do with delay, and the other $10 comes from delay.</p>
+<p><strong>Did the predictions get worse?</strong> We set the prediction strength in the 12 days before NEX to 100, and compare only times with similar volatility:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align:right">Prediction strength</th>
+<th style="text-align:right">95% interval</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12 days before NEX</td>
+<td style="text-align:right">100</td>
+<td style="text-align:right"></td>
+</tr>
+<tr>
+<td>12 days after NEX</td>
+<td style="text-align:right">102</td>
+<td style="text-align:right">97 to 107</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p><strong>We saw no sign that NEX made the predictions worse.</strong> But those 12 days before NEX were already about 9% weaker than October and November. That drop has nothing to do with NEX.</p>
+<p>This is a backtest. There is only about a week after NEX (Dec 14 to 21), with about 200 trades per strategy. The sample is small, but for both strategies the whole 95% interval is below zero:</p>
+<ul>
+<li>VT4: −$7.11 to −$1.62 per trade</li>
+<li>VT5: −$5.51 to −$1.81 per trade</li>
+</ul>
+<p>Trades in the same market tend to win or lose together, so the intervals come from resampling whole markets, not from treating each trade as independent. Both strategies use the same prediction model, so they are not two independent tests either.</p>
+<p>In Figure 4.1, &quot;before NEX&quot; is the week of Dec 8 to 14. The 95% interval is +$5.31 to +$9.54 per trade for VT4 and +$6.67 to +$9.26 for VT5. This is higher than the $4 to $5 in <a href="#c3">Chapter 3</a> because the dates and order settings are different, so the two chapters cannot be compared directly.</p>
+<h3 id="c4-3">4.3 Would more speed help?</h3>
+<p><strong>How soon must an order arrive to make money?</strong> We took two days after NEX (Dec 19 and 20) and the same signals, and changed only one number: the time from the signal to the order reaching Polymarket.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Order arrives after</th>
+<th style="text-align:right">VT4, two days</th>
+<th style="text-align:right">VT5, two days</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 (impossible)</td>
+<td style="text-align:right">+$1,022</td>
+<td style="text-align:right">+$1,347</td>
+</tr>
+<tr>
+<td>100 ms</td>
+<td style="text-align:right">+$280</td>
+<td style="text-align:right">+$693</td>
+</tr>
+<tr>
+<td>About 150 ms</td>
+<td style="text-align:right">−$427</td>
+<td style="text-align:right">−$92</td>
+</tr>
+<tr>
+<td><strong>About 200 ms (us, in the backtest)</strong></td>
+<td style="text-align:right"><strong>−$804</strong></td>
+<td style="text-align:right"><strong>−$618</strong></td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p><strong>The dividing line is somewhere around 100 to 150 ms.</strong> Faster than that makes money, slower loses money. At that time the platform's required wait was 100 ms and the signal needs about 70 ms to reach London, so our fastest was about 170 ms, already past the line.</p>
+<p>The line is only rough. It comes from two days, and we have not verified how far apart the Binance and Polymarket clocks are. A 20 ms gap would move the line by about 20 ms.</p>
+<p><strong>Is the 50 ms wait short enough?</strong> Since Dec 21 the taker wait is 50 ms, so our orders arrive earlier. But everyone's orders arrive earlier, and the price moves earlier too. We ran the backtest again on Dec 21 to 25:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Order arrives after</th>
+<th style="text-align:right">VT4, four and a half days</th>
+<th style="text-align:right">VT5, four and a half days</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>75 ms</td>
+<td style="text-align:right">+$933</td>
+<td style="text-align:right">+$926</td>
+</tr>
+<tr>
+<td>100 ms</td>
+<td style="text-align:right">+$607</td>
+<td style="text-align:right">+$557</td>
+</tr>
+<tr>
+<td><strong>About 123 ms (our fastest: 70 + 50 + 3.5)</strong></td>
+<td style="text-align:right"><strong>+$17</strong></td>
+<td style="text-align:right"><strong>−$139</strong></td>
+</tr>
+<tr>
+<td>About 150 ms (us, in the backtest)</td>
+<td style="text-align:right">−$144</td>
+<td style="text-align:right">−$343</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p><strong>Even the best case only breaks even.</strong> The 123 ms already uses everything available:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Part of the route</th>
+<th>Counted as</th>
+<th style="text-align:right">Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signal from Tokyo to London</td>
+<td>A high-speed network, quoted by sales at about $1,500 a month</td>
+<td style="text-align:right">about 70 ms, the provider's best-case figure</td>
+</tr>
+<tr>
+<td>Taker wait</td>
+<td>Polymarket's rule, cannot be avoided</td>
+<td style="text-align:right">50 ms</td>
+</tr>
+<tr>
+<td>Order to the exchange</td>
+<td>Colocation in London, with a PrivateLink connection</td>
+<td style="text-align:right">3.5 ms, from published measurements</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>At this speed, VT4 breaks even and VT5 loses a little. And this is still the favourable way to count:</p>
+<ul>
+<li>The cost of the high-speed network is not taken off. At the quoted price it is about $220 for the four and a half days.</li>
+<li>The time for market data to reach us and for the model to run is not counted, which can only make us slower.</li>
+<li>The 70 ms is the provider's best-case figure.</li>
+</ul>
+<p>There is no more time to save on the route. To be faster, the rules would have to change, or the signal would have to come earlier.</p>
+<p>The 123 ms is added up piece by piece. The price of the high-speed network and the 70 ms both come from the provider, and the 3.5 ms for PrivateLink comes from <a href="https://x.com/0xpsyche1/status/2135172890161275343">published measurements</a>. We are on AWS as well and expect to get the same result, so we consider these numbers reliable. The 3.5 ms is a round trip. When the market moves fast, our orders are slower still.</p>
+<p>It is only four and a half days, with a little over 100 trades per strategy. In the &quot;our fastest&quot; row the 95% interval includes zero for both strategies. So a loss is not certain. But even at our fastest there is <strong>no comfortable profit</strong>, and that is why we stopped (see <a href="#c6">Chapter 6</a>).</p>
+<p><strong>Why do the two faster rows not count?</strong> The 75 ms and 100 ms rows make money, and their 95% intervals are above zero. But we cannot be that fast today. Even if we could, the profit would only be the old prices left by slow market makers, and it would not last. <a href="#c5">Chapter 5</a> explains why.</p>
+<h3 id="c4-4">4.4 Why the data is so short</h3>
+<p>NEX only went live on 2026-12-14, two weeks before this report was written. In those two weeks the taker wait <a href="https://discord.com/channels/710897173927297116/1473553279421255803/1582520420505231451">changed twice</a> (both dates from Polymarket's Discord, the second one <a href="https://discord.com/channels/710897173927297116/782024576275447848/1584449085291757701">corrected later</a>):</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Taker wait</th>
+<th>Dates</th>
+<th style="text-align:right">How long</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://docs.polymarket.com/changelog/predictions">150 ms</a></td>
+<td>Dec 14 to 18</td>
+<td style="text-align:right">About 4 days</td>
+</tr>
+<tr>
+<td>100 ms</td>
+<td>Dec 18 to 21</td>
+<td style="text-align:right">About 3 days</td>
+</tr>
+<tr>
+<td>50 ms</td>
+<td>Since Dec 21</td>
+<td style="text-align:right">Backtest to Dec 25, about 4.5 days</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>More data from before NEX cannot fill the gap. Polymarket followed slowly then, so it was a different market.</p>
+<p>So the numbers in this chapter are <strong>enough to decide to stop for now, but not enough to show a long-term rule</strong>. In calmer or wilder markets the dividing line may move.</p>
+<p>So who sets the price now? See <a href="#c5">Chapter 5</a>.</p>
+<div class="turn"><a href="#c3">Previous: Before NEX: how much it made</a><a href="#c5">Next: How market makers work now</a></div><p class="rights">All strategy profits and losses are backtests or simulations, not real trading. Not investment advice. See the <a href="#c0-4">disclaimer</a>.<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. All rights reserved. Please credit the source when you quote or reuse any figure, table or text.</p></article>
+<article id="c5" data-ch="5">
+<h2>Chapter 5: How market makers work now</h2>
+<h3 id="c5-0">Key points</h3>
+<ol>
+<li>A market maker can cancel in about <strong>3.4 ms</strong> at best. Our fastest taker order needs about <strong>53.5 ms</strong>.</li>
+<li>Their cancels closely follow the <strong>order book imbalance on Binance</strong>. They start to cancel before the BTC price has moved.</li>
+<li>When the book becomes unbalanced, they cancel the quotes at risk within about <strong>0.1 seconds</strong>. The fastest multi-level Binance feed updates every <strong>10 ms</strong>, and they may use a feed like that.</li>
+<li>So however fast we get, we can only buy the old prices left by slow market makers. That part does not last.</li>
+</ol>
+<h3 id="c5-1">5.1 The fastest cancel against the fastest taker order</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Who uses it</th>
+<th style="text-align:right">Wait set by Polymarket</th>
+<th style="text-align:right">Request round trip</th>
+<th style="text-align:right"><strong>Fastest total time</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cancel</strong></td>
+<td>Market makers</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">about 3.4 ms</td>
+<td style="text-align:right"><strong>about 3.4 ms</strong></td>
+</tr>
+<tr>
+<td><strong>Post</strong></td>
+<td>Market makers</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">about 3.5 ms</td>
+<td style="text-align:right"><strong>about 3.5 ms</strong></td>
+</tr>
+<tr>
+<td><strong>Take</strong> (taker order)</td>
+<td>Us</td>
+<td style="text-align:right">50 ms</td>
+<td style="text-align:right">about 3.5 ms</td>
+<td style="text-align:right"><strong>about 53.5 ms</strong></td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="5">© lgh0504</td></tr></tfoot></table></div>
+<p><strong>If both start at the same moment, the market maker cancels about 50 ms earlier.</strong> Those 50 ms come from the rules. No speed on our side can win them back.</p>
+<p>The table leaves out the time for Binance data to reach London, which both sides need. It makes up most of the 70 ms in <a href="#c1">Chapter 1</a>. The 0.1 seconds in 5.2 is counted from the change in the Binance book and includes that time, so it cannot be compared directly with 53.5 ms.</p>
+<h3 id="c5-2">5.2 They cancel when the Binance book becomes unbalanced</h3>
+<figure class=small><img src="fig5-1-cancel-steps.png" width="1417" height="609" loading="lazy" alt="Buy orders on Binance vanish, market makers cancel, then post again at a lower price"><figcaption>Figure 5.1</figcaption></figure>
+<p>We looked for moments when one side of the Binance book suddenly lost more than half of its orders, so the book became unbalanced, while the <strong>BTC trade price did not move</strong>. The result:</p>
+<ul>
+<li><strong>The side at risk is cancelled at once.</strong> Within 0.1 seconds, cancels are about <strong>7 times</strong> the normal amount.</li>
+<li><strong>The other side stays, with even fewer cancels than normal.</strong> So this is not random. It has a direction.</li>
+<li><strong>The price follows.</strong> Within 0.2 seconds, Polymarket moves at least 1 cent in that direction <strong>37%</strong> of the time. At a random moment, it is only 4%.</li>
+</ul>
+<h3 id="c5-3">5.3 They may use a faster Binance feed</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Binance spot feed</th>
+<th style="text-align:right">Update speed</th>
+<th>Price levels</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Standard depth (what we use)</td>
+<td style="text-align:right">100 ms</td>
+<td>Several</td>
+</tr>
+<tr>
+<td><strong>SBE depth changes</strong></td>
+<td style="text-align:right"><strong>10 ms</strong></td>
+<td><strong>No fixed limit</strong>, sends only the prices that changed</td>
+</tr>
+<tr>
+<td>SBE depth snapshot</td>
+<td style="text-align:right">50 ms</td>
+<td>20 on each side</td>
+</tr>
+<tr>
+<td>SBE best bid and ask</td>
+<td style="text-align:right">Real time</td>
+<td>1 on each side</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p><a href="https://github.com/binance/binance-spot-api-docs/blob/master/sbe-market-data-streams.md">SBE</a> is Binance's high-speed market data feed. <a href="https://github.com/binance/binance-spot-api-docs/blob/master/CHANGELOG.md">On 2026-12-15</a> its depth changes went from every 20 ms to every <strong>10 ms</strong>, one day after NEX went live. Measured separately, it is not what made Polymarket faster (see <a href="#c4">Chapter 4</a>).</p>
+<p>If market makers use the 10 ms or the real-time feed, they see changes in the book before we do. We cannot see which one they really use.</p>
+<p><strong>Ordinary users can use this feed too.</strong> An API key is enough, so we could connect as well. Going by the update intervals, we would see changes in the book about 45 ms earlier. We have not measured this. But market makers very likely use it already, and taker orders still wait 50 ms. So a faster feed alone cannot get us ahead of them. It can only put us ahead of the slow market makers (see 5.5).</p>
+<h3 id="c5-4">5.4 How they work</h3>
+<ol>
+<li><strong>Watch:</strong> follow market data, very likely including the order book imbalance on Binance.</li>
+<li><strong>Price:</strong> when the book changes, work out again what YES is worth.</li>
+<li><strong>Cancel:</strong> if the old price is at risk, pull it at once.</li>
+<li><strong>Post:</strong> place new orders at the new price.</li>
+</ol>
+<p>These steps repeat all the time. Even when the Binance price does not move at all, the amount they cancel each second is about equal to everything resting at the best price. <strong>About 79%</strong> of the cancelled size is replaced by new orders at the same price within 1 second.</p>
+<p><strong>They do this because an old price gets taken by someone faster, while a cancel costs almost nothing.</strong></p>
+<p>&quot;Watch&quot; and &quot;Price&quot; are what we infer from the data. The data has no account names, so we cannot see how many market makers there are, or how their programs work.</p>
+<h3 id="c5-5">5.5 Why more speed is still not enough</h3>
+<ol>
+<li><strong>The rules are not equal.</strong> Market makers cancel with no wait. Our taker orders wait 50 ms. With the same signal and the same start, they are always about 50 ms ahead (see 5.1).</li>
+<li><strong>They see it no later than we do.</strong> At moments when our model's prediction suddenly gets stronger while the BTC trade price has not moved, market makers are already cancelling the quotes at risk. Their cancels peak about 60 ms later. Very likely they look at the same thing we do, but they may also use other data. We cannot tell from what we have.</li>
+<li><strong>So the old prices we can buy come only from slow market makers.</strong> In the backtest, orders that arrive within 100 ms still make money (see <a href="#c4">Chapter 4</a>). That profit is this part.</li>
+<li><strong>This part does not last.</strong> The backtest assumes that nobody else changes. If we really took those quotes, the market makers who lose would either get faster or leave, and other takers compete for the same quotes. When the taker wait got shorter, the price moved earlier too (see <a href="#c4">Chapter 4</a>).</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Counted from the moment our model's prediction suddenly gets stronger</th>
+<th style="text-align:right">About how long</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Market makers' cancels peak</td>
+<td style="text-align:right">60 ms</td>
+</tr>
+<tr>
+<td>Our fastest order arrives (the best case, see Chapter 4)</td>
+<td style="text-align:right">123 ms</td>
+</tr>
+<tr>
+<td>Our fastest order with the 10 ms feed (estimate)</td>
+<td style="text-align:right">about 80 ms</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="2">© lgh0504</td></tr></tfoot></table></div>
+<p>With the fastest feed we would arrive at about the peak of their cancels, not before it.</p>
+<p>This section is reasoning, not a test. The data has no account names, we have not tried the faster feed, and the two clocks have not been checked against each other, so the times in the table can be off by a few tens of milliseconds.</p>
+<div class="turn"><a href="#c4">Previous: After NEX: the profit is gone</a><a href="#c6">Next: The decision to stop</a></div><p class="rights">All strategy profits and losses are backtests or simulations, not real trading. Not investment advice. See the <a href="#c0-4">disclaimer</a>.<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. All rights reserved. Please credit the source when you quote or reuse any figure, table or text.</p></article>
+<article id="c6" data-ch="6">
+<h2>Chapter 6: The decision to stop</h2>
+<h3 id="c6-0">Key points</h3>
+<ol>
+<li>The predictions still work, but we <strong>found no approach that is proven to make money</strong>. Even at the best possible speed, the backtest only breaks even.</li>
+<li>It is not only us: in 7 days after NEX, market makers together were also close to zero, before platform rebates.</li>
+<li>So we decided to <strong>stop</strong>.</li>
+</ol>
+<h3 id="c6-1">6.1 Who makes money in this market</h3>
+<figure class=small><img src="fig6-1-market-profit.png" width="1462" height="748" loading="lazy" alt="Profit and loss of the whole market in 7 days after NEX: takers −$617k, market makers +$52k, platform fees +$565k"><figcaption>Figure 6.1 (platform rebates and rewards not included)</figcaption></figure>
+<p>This covers every trade in the BTC 5-minute market over 7 days, held until the result.</p>
+<ul>
+<li><strong>Takers together lost money</strong>, and almost all of the loss was fees.</li>
+<li><strong>Market makers together were close to zero.</strong> They made about 0.06 cents per share, too little to tell apart from zero.</li>
+<li><strong>The platform is the one that earns steadily.</strong></li>
+</ul>
+<p><strong>Platform rebates and liquidity rewards for market makers are not included, so the real numbers will differ.</strong> The top rebate is <a href="https://docs.polymarket.com/market-makers/maker-rebates">15% of the matching fees</a>. If every maker got that, it would be about $85,000 over the 7 days, more than the $52,000 in the figure. So with rebates, market makers together may have made a small profit, and the platform kept less.</p>
+<p>Overall, market prices are already accurate. Before rebates, neither side finds anything cheap on average.</p>
+<h3 id="c6-2">6.2 What we tried</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Result</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Buy as a taker, sell soon after</td>
+<td><strong>Lost money</strong></td>
+<td>The price had already moved, and there are two fees</td>
+</tr>
+<tr>
+<td>Buy as a taker, hold to the result</td>
+<td><strong>Not proven to make money</strong></td>
+<td>Profitable on some days, not in another period</td>
+</tr>
+<tr>
+<td>Make our orders faster</td>
+<td><strong>Helps a little, not enough</strong></td>
+<td>We can only get ahead of the slow market makers: cancels do not wait, taker orders wait 50 ms</td>
+</tr>
+<tr>
+<td>Switch to a faster Binance feed</td>
+<td><strong>Not tried</strong></td>
+<td>By our estimate the backtest makes money, but we do not think it would last (see 6.3)</td>
+</tr>
+<tr>
+<td>Be a market maker ourselves</td>
+<td><strong>Lost money in a rough test</strong></td>
+<td>We miss the good trades and get all the bad ones</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>These are all backtests or simulations, not results with real money.</p>
+<h3 id="c6-3">6.3 The decision</h3>
+<p><strong>We stopped, because we cannot make a comfortable profit.</strong></p>
+<p>We have not proven that it must lose. But even in the best case, with a high-speed network (quoted by sales at about $1,500 a month), colocation in London and PrivateLink all in use, the backtest only comes out around break-even, before the network cost (see <a href="#c4">Chapter 4</a>). Live trading would be harder: orders are slower when the market moves fast, and some delays are not counted. With a margin this thin, it is not worth risking real money.</p>
+<p><strong>What if we got faster?</strong> With the fastest Binance feed, our orders would arrive after about 80 ms (an estimate, see <a href="#c5">Chapter 5</a>). In the backtest, orders arriving after 75 ms make money: about $930 in four and a half days, or about $200 a day, at 100 shares per trade (see <a href="#c4">Chapter 4</a>). This did not change our decision, for three reasons:</p>
+<ul>
+<li><strong>The profit comes from slow market makers and does not last.</strong> By then the peak of the cancels has already come, and the old prices that remain belong to those who react slowly. The backtest assumes they do not change. If we really took those quotes, they would either get faster or leave (see <a href="#c5">Chapter 5</a>).</li>
+<li><strong>Part of the time saved would be lost again.</strong> The backtest does not count the time for market data to reach us and for the model to run.</li>
+<li><strong>There is too little evidence.</strong> It is only four and a half days, and the faster feed has not been tested.</li>
+</ul>
+<p>So this is an unverified possibility, not a reliable profit.</p>
+<p>This is only about the BTC 5-minute market and our current speed. It does not mean that others cannot make money, or that other markets do not work.</p>
+<h3 id="c6-4">6.4 When to look again</h3>
+<ul>
+<li>The trading rules change a lot, such as the fees or the taker wait.</li>
+<li>We can know that BTC will move before the market makers do, early enough to make up for the 50 ms taker wait. Seeing the same order book sooner is not enough: they can use the same feed, and their cancels do not wait (see <a href="#c5">Chapter 5</a>).</li>
+</ul>
+<h3 id="c6-5">6.5 What we keep</h3>
+<ul>
+<li><strong>A prediction model tested out-of-sample.</strong> It did not fail. It just cannot be turned into profit here.</li>
+<li><strong>An answer to why the profit disappeared.</strong> Mainly, others are faster. We saw no sign that the model was the problem.</li>
+<li><strong>A decision made with data.</strong> With no evidence of profit, we stopped.</li>
+</ul>
+<div class="turn"><a href="#c5">Previous: How market makers work now</a></div><p class="rights">All strategy profits and losses are backtests or simulations, not real trading. Not investment advice. See the <a href="#c0-4">disclaimer</a>.<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. All rights reserved. Please credit the source when you quote or reuse any figure, table or text.</p></article>
+</main></div><script>
+const count = document.querySelectorAll('article').length;
+let chapter = 0;
+function show(section) {
+  document.querySelectorAll('article, .sections').forEach(e => e.classList.toggle('on', +e.dataset.ch === chapter));
+  document.querySelectorAll('aside a[data-go]').forEach(a => +a.dataset.go === chapter ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const target = section === undefined ? null : document.getElementById(`c${chapter}-${section}`);
+  target ? target.scrollIntoView() : scrollTo(0, 0);
+}
+function read() {      // address: #c3 or #c3-1 (chapter, section)
+  const m = location.hash.match(/^#c(\d+)(?:-(\d+))?$/);
+  if (m && +m[1] < count) chapter = +m[1];
+  document.querySelector('.language').hash = location.hash;      // same place in the other language
+  show(m ? m[2] : undefined);
+}
+addEventListener('hashchange', read);
+read();
+</script></body></html>

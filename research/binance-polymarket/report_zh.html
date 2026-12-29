@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="author" content="Guanhao Liu"><title>Polymarket 延迟套利还能赚钱吗？NEX 上线前后回测</title>
+<meta name="description" content="用 Binance 盘口失衡预测 BTC，在 Polymarket 5 分钟市场抢先买入。回测里，NEX 引擎上线前 41 天赚钱，上线后一周亏钱。原因是价格反应从 0.7 秒缩短到 0.1 秒。">
+<link rel="canonical" href="https://lgh0504.github.io/research/binance-polymarket/report_zh.html">
+<link rel="alternate" hreflang="en" href="https://lgh0504.github.io/research/binance-polymarket/report_en.html">
+<link rel="alternate" hreflang="zh-CN" href="https://lgh0504.github.io/research/binance-polymarket/report_zh.html">
+<link rel="alternate" hreflang="x-default" href="https://lgh0504.github.io/research/binance-polymarket/report_en.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Polymarket 延迟套利还能赚钱吗？NEX 上线前后回测">
+<meta property="og:description" content="用 Binance 盘口失衡预测 BTC，在 Polymarket 5 分钟市场抢先买入。回测里，NEX 引擎上线前 41 天赚钱，上线后一周亏钱。原因是价格反应从 0.7 秒缩短到 0.1 秒。">
+<meta property="og:url" content="https://lgh0504.github.io/research/binance-polymarket/report_zh.html">
+<meta property="og:image" content="https://lgh0504.github.io/research/binance-polymarket/fig0-1-story.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Binance–Polymarket 盘口失衡延迟套利：NEX 上线后，为什么不再赚钱", "description": "用 Binance 盘口失衡预测 BTC，在 Polymarket 5 分钟市场抢先买入。回测里，NEX 引擎上线前 41 天赚钱，上线后一周亏钱。原因是价格反应从 0.7 秒缩短到 0.1 秒。", "inLanguage": "zh-CN", "mainEntityOfPage": "https://lgh0504.github.io/research/binance-polymarket/report_zh.html", "image": "https://lgh0504.github.io/research/binance-polymarket/fig0-1-story.png", "author": {"@type": "Person", "name": "Guanhao Liu", "alternateName": "lgh0504", "url": "https://lgh0504.github.io/"}, "datePublished": "2026-12-30"}</script>
+<script>document.documentElement.className = 'js'</script><style>
+:root { color-scheme: light; --ink:#1c1f23; --muted:#656b73; --rule:#dfe3e8; --tint:#f5f7f9; --mark:#c2521a; }
+* { box-sizing: border-box; }
+body { margin:0; background:#fff; color:var(--ink); font:17px/1.8 "PingFang SC","Hiragino Sans GB","Noto Sans SC",-apple-system,"Segoe UI",sans-serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 56px 24px 96px; }
+main > * { max-width: 760px; margin-left:auto; margin-right:auto; }
+h1 { font-size: 2rem; line-height:1.35; margin-top:0; margin-bottom:12px; text-wrap:balance; }
+h2 { font-size: 1.4rem; line-height:1.4; margin-top:56px; margin-bottom:12px; padding-top:20px; border-top:1px solid var(--rule); }
+p, ul, ol { margin-top:12px; margin-bottom:12px; }
+ul, ol { padding-left:1.5em; }
+li { margin:6px 0; }
+a { color:#1757ac; }
+blockquote { margin-top:16px; margin-bottom:16px; padding:10px 18px; background:var(--tint); border-radius:6px; }
+blockquote p { margin:0; }
+blockquote.meta { background:none; padding:0; color:var(--muted); font-size:.85rem; line-height:1.7; }
+figure { max-width:1000px; margin-top:28px; margin-bottom:28px; }
+figure img { display:block; width:100%; height:auto; }
+figure.small { max-width:760px; }
+figcaption { max-width:760px; margin:12px auto 0; color:var(--muted); font-size:.88rem; line-height:1.7; }
+.table { overflow-x:auto; margin-top:18px; margin-bottom:18px; }
+table { border-collapse:collapse; width:100%; font-size:.95rem; line-height:1.6; font-variant-numeric:tabular-nums; }
+th, td { padding:9px 12px; border-bottom:1px solid var(--rule); text-align:left; vertical-align:top; }
+th { font-weight:600; border-bottom:2px solid var(--ink); }
+nav { margin-top:28px; margin-bottom:8px; padding:14px 18px; background:var(--tint); border-radius:6px; font-size:.92rem; }
+nav a { display:block; color:inherit; text-decoration:none; padding:2px 0; }
+nav a:hover, nav a:focus-visible { color:var(--mark); text-decoration:underline; }
+@media (max-width:600px) { body { font-size:16px; } main { padding:32px 16px 64px; } h1 { font-size:1.6rem; } th, td { padding:8px; } }
+@media print { h2, figure, table { break-inside:avoid; } nav { display:none; } }
+
+header { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:20px; height:48px; padding:0 24px; background:#fff; border-bottom:1px solid var(--rule); }
+header strong { font-size:1rem; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+header a { flex:none; font-size:.92rem; text-decoration:none; }
+header .language { margin-left:auto; padding:3px 12px; border:1px solid var(--rule); border-radius:6px; }
+.cover { margin-bottom:56px; }
+.cover h1 { margin:0 0 10px; font-size:2.1rem; font-weight:700; line-height:1.3; text-wrap:balance; }
+.cover h1 + p { margin:0; color:var(--muted); }
+.cover .note { margin:22px 0 0; padding:12px 18px; background:var(--tint); border-radius:6px; font-size:.95rem; }
+h2 { font-size:2rem; line-height:1.35; margin-top:0; padding-top:0; border-top:0; text-wrap:balance; }
+.cover + h2 { font-size:1.6rem; }
+h3 { font-size:1.4rem; line-height:1.4; margin-top:56px; margin-bottom:12px; padding-top:20px; border-top:1px solid var(--rule); scroll-margin-top:60px; }
+@media (max-width:600px) { .cover h1, h2 { font-size:1.6rem; } .cover + h2 { font-size:1.35rem; } }
+.page { display:grid; grid-template-columns:270px minmax(0,1fr); }
+aside { position:sticky; top:48px; align-self:start; height:calc(100vh - 48px); overflow-y:auto; padding:28px 12px 28px 24px; border-right:1px solid var(--rule); font-size:.92rem; line-height:1.5; }
+aside nav { margin:0; padding:0; background:none; font-size:inherit; }
+aside nav a { padding:7px 12px; border-radius:6px; }
+aside nav a[aria-current] { background:var(--tint); font-weight:600; }
+aside .sections { padding:2px 0 8px 14px; }
+aside .sections a { padding:4px 12px; color:var(--muted); font-size:.92em; }
+main { width:100%; padding-top:44px; }
+main article > * { max-width:760px; margin-left:auto; margin-right:auto; }
+main article > figure { max-width:1000px; }
+main article > figure.small { max-width:760px; }
+.turn { display:flex; justify-content:space-between; gap:16px; margin-top:64px; padding-top:20px; border-top:1px solid var(--rule); font-size:.95rem; }
+.turn a { text-decoration:none; }
+.turn a:last-child { text-align:right; margin-left:auto; }
+tfoot td { border:0; padding-top:6px; color:var(--muted); font-size:.82rem; -webkit-user-select:none; user-select:none; }
+.rights { margin-top:28px; color:var(--muted); font-size:.85rem; }
+a:focus-visible { outline:2px solid #1757ac; outline-offset:2px; }
+article { scroll-margin-top:92px; }
+.js article:not(.on), .js .sections:not(.on) { display:none; }      /* without scripts the whole report is one long page */
+@media (max-width:860px) { .page { display:block; } aside { position:static; height:auto; padding:12px 16px; border-right:0; border-bottom:1px solid var(--rule); } aside .sections, aside .sections.on { display:none; } header { padding:0 16px; } }
+@media print { h3 { break-after:avoid; } header, aside, .turn { display:none; } .page { display:block; } .js article:not(.on) { display:block; } article { break-before:page; } }
+</style></head>
+<body><header><a href="../index-zh.html">← 研究目录</a><strong>Binance–Polymarket 盘口失衡延迟套利：NEX 上线后，为什么不再赚钱</strong><a class="language" href="report_en.html" hreflang="en" lang="en">EN</a></header>
+<div class="page"><aside><nav aria-label="章节"><a href="#c0" data-go="0">0&ensp;一页看完</a><div class="sections" data-ch="0"><a href="#c0-0">简单说</a><a href="#c0-1">Polymarket 发生了什么</a><a href="#c0-2">整个故事</a><a href="#c0-3">学到了什么</a><a href="#c0-4">免责声明</a></div><a href="#c1" data-go="1">1&ensp;盈利原理：钱从哪里来</a><div class="sections" data-ch="1"><a href="#c1-0">本章结论</a><a href="#c1-1">1.1 市场是什么</a><a href="#c1-2">1.2 一笔交易的时间线</a><a href="#c1-3">1.3 第一步：预测 BTC 接下来的走势</a><a href="#c1-4">1.4 第二步：买进之后，BTC 动，Polymarket 跟</a><a href="#c1-5">1.5 账怎么算</a></div><a href="#c2" data-go="2">2&ensp;从盘口到预测</a><div class="sections" data-ch="2"><a href="#c2-0">本章结论</a><a href="#c2-1">2.1 怎么从盘口得到预测</a><a href="#c2-2">2.2 样本内和样本外，表现几乎一样</a><a href="#c2-3">2.3 为什么不写细节</a></div><a href="#c3" data-go="3">3&ensp;NEX 之前：能赚多少</a><div class="sections" data-ch="3"><a href="#c3-0">本章结论</a><a href="#c3-1">3.1 回测成绩</a><a href="#c3-2">3.2 回测算得有多严</a><a href="#c3-3">3.3 为什么能赚</a></div><a href="#c4" data-go="4">4&ensp;NEX 之后：利润没了</a><div class="sections" data-ch="4"><a href="#c4-0">本章结论</a><a href="#c4-1">4.1 NEX 改变了什么</a><a href="#c4-2">4.2 同样的策略，结果反过来</a><a href="#c4-3">4.3 再快一点行不行</a><a href="#c4-4">4.4 为什么数据这么短</a></div><a href="#c5" data-go="5">5&ensp;做市商现在怎么做</a><div class="sections" data-ch="5"><a href="#c5-0">本章结论</a><a href="#c5-1">5.1 最快的撤单，对最快的吃单</a><a href="#c5-2">5.2 Binance 盘口一失衡，他们就撤</a><a href="#c5-3">5.3 他们可能用更快的 Binance 行情</a><a href="#c5-4">5.4 他们怎么工作</a><a href="#c5-5">5.5 再快一点，为什么也不够</a></div><a href="#c6" data-go="6">6&ensp;决定：停下来</a><div class="sections" data-ch="6"><a href="#c6-0">本章结论</a><a href="#c6-1">6.1 这个市场里，谁在赚钱</a><a href="#c6-2">6.2 我们试过的路</a><a href="#c6-3">6.3 决定</a><a href="#c6-4">6.4 什么时候值得再看</a><a href="#c6-5">6.5 留下了什么</a></div></nav></aside><main>
+<article id="c0" data-ch="0">
+<div class="cover"><h1>Binance–Polymarket 盘口失衡延迟套利：NEX 上线后，为什么不再赚钱</h1><p>BTC 5 分钟市场，回测研究<br>作者：Guanhao Liu（lgh0504），独立工程师，借助 Claude Code 和 Codex 完成<br>发布日期：<time datetime="2026-12-30">2026-12-30</time><br><a href="https://github.com/lgh0504">github.com/lgh0504</a> · <a href="mailto:lgh0504@gmail.com">lgh0504@gmail.com</a></p><p class="note">研究方向和决定由作者负责；文字主要由 Claude 撰写，并经过人工审阅。模型和策略的部分细节没有公开，想了解更多，欢迎联系作者（见 <a href="#c2-3">2.3</a>）。<strong>没时间细读？</strong>把它交给你的 AI，想知道什么，直接问。 <a href="report_zh.txt">给 AI 读的文字版</a></p></div>
+<h2>第 0 章 一页看完</h2>
+<h3 id="c0-0">简单说</h3>
+<p><strong>我们用 Binance 盘口的压力预测 BTC 接下来几秒的走势，趁 Polymarket 还没跟上就买，在回测里赚过钱。后来 Polymarket 换上更快的引擎 NEX，利润没了，所以停下来。</strong></p>
+<p><strong>最理想的情况，也只是打平。</strong> 高速网络（销售报价每月约 1,500 美元）、伦敦同机房部署、伦敦 PrivateLink 专用连接，全都算进去，我们的单子最快约 123 毫秒到。按这个速度回测，四天半 VT4 赚 17 美元，VT5 亏 139 美元，还没扣网络费用。路上已经省不出时间了（见<a href="#c4">第 4 章</a>）。</p>
+<p><strong>VT4 和 VT5</strong> 是我们的两个策略，用同一套预测，区别是按不同的信号传输时间（东京到伦敦）设计：</p>
+<ul>
+<li><strong>VT4：</strong> 约 100 毫秒。</li>
+<li><strong>VT5：</strong> 约 70 毫秒，用更快的线路。</li>
+</ul>
+<p>为了留余量，<a href="#c3">第 3 章</a>的回测取得更慢：VT4 按 120 毫秒，VT5 按 80 毫秒。</p>
+<h3 id="c0-1">Polymarket 发生了什么</h3>
+<p>NEX 是 Polymarket 新的<strong>撮合引擎</strong>，也就是把买单和卖单配成交易的系统。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>2026 年</th>
+<th>变化</th>
+<th>我们的单子到的时候</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12-14 以前</td>
+<td>旧引擎：约 0.7 秒才跟上 BTC</td>
+<td>多半还是旧价</td>
+</tr>
+<tr>
+<td><strong>12-14</strong></td>
+<td><strong>NEX 上线</strong>：约 0.1 秒就跟</td>
+<td>价格多半已经变了</td>
+</tr>
+<tr>
+<td>12-18、12-21</td>
+<td>吃单等待从 150 毫秒降到 50</td>
+<td>还是不够快</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<figure class=small><img src="fig0-1-story.png" width="1632" height="714" loading="lazy" alt="NEX 前后：Polymarket 反应时间从 0.7 秒变成 0.1 秒；平均每笔盈亏从 +7.7 美元变成 −4.0 美元"><figcaption>图 0.1</figcaption></figure>
+<p>右图比的是 NEX 前后各约一周的回测：12-08 到 12-14，和 12-14 到 12-21。没有看到预测因为 NEX 变差（见<a href="#c4">第 4 章</a>），变的是 Polymarket 的速度。</p>
+<h3 id="c0-2">整个故事</h3>
+<ol>
+<li><strong>怎么赚钱。</strong> Binance 盘口先有压力，BTC 价格后动，Polymarket 最后跟。我们提前预测，趁旧价还在就买。（<a href="#c1">第 1 章</a>）</li>
+<li><strong>预测靠得住。</strong> 在模型没见过的数据上，表现几乎一样。（<a href="#c2">第 2 章</a>）</li>
+<li><strong>以前能赚。</strong> NEX 之前的 41 天回测，两个策略各赚约 4.0 万和 5.4 万美元，每笔 100 份。（<a href="#c3">第 3 章</a>）</li>
+<li><strong>后来不行了。</strong> NEX 之后，同样的策略变成亏钱。买的时候便宜的价格已经没了，卖的时候也晚了一步。（<a href="#c4">第 4 章</a>）</li>
+<li><strong>谁比我们快。</strong> Binance 盘口一失衡，做市商约 0.1 秒就撤单。他们撤单不用等，我们吃单要等 50 毫秒。所以我们再快，也只能赶在反应慢的做市商前面。（<a href="#c5">第 5 章</a>）</li>
+<li><strong>决定。</strong> 换了几种做法，都没有证明能赚钱。整个市场里，不算平台返佣，做市商合起来也接近零。所以停下来。（<a href="#c6">第 6 章</a>）</li>
+</ol>
+<h3 id="c0-3">学到了什么</h3>
+<ul>
+<li><strong>预测对，不等于能赚钱。</strong> 还要比别人先拿到价格。</li>
+<li><strong>利润来自别人慢。</strong> 别人变快，利润就没了。</li>
+<li><strong>规则也会变。</strong> 平台换一次引擎，就能让一个赚钱的策略变成亏钱。</li>
+</ul>
+<p>我们的盈亏都是回测，不是实盘。回测尽量往难里算：按毫秒回放真实盘口，算进手续费和主要的延迟。行情传到我们这里和模型计算的时间没有单独算，所以结果可能偏乐观。NEX 上线才两周，之后的数据只有几天到一周多，见<a href="#c4">第 4 章</a>。</p>
+<h3 id="c0-4">免责声明</h3>
+<ul>
+<li><strong>盈亏不是真钱。</strong> 本报告里我们策略的全部盈亏，都来自用历史行情做的回测或模拟，不是真实交易的结果。</li>
+<li><strong>回测和真实交易会有差别。</strong> 真实下单可能更慢、买不到，或者成交价更差。过去的结果不代表将来。</li>
+<li><strong>只作研究记录和交流。</strong> 不是投资建议，也不是邀请任何人交易。</li>
+<li><strong>数据可能有错或遗漏。</strong> 我们不保证内容准确、完整。使用本报告造成的任何损失，由使用者自己承担，作者不负责。</li>
+</ul>
+<div class="turn"><span></span><a href="#c1">下一章：盈利原理：钱从哪里来</a></div><p class="rights">策略盈亏都是回测或模拟，不是真实交易；不是投资建议。见<a href="#c0-4">免责声明</a>。<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. 保留所有权利。转载或引用图、表、文字，请注明出处。</p></article>
+<article id="c1" data-ch="1">
+<h2>第 1 章 盈利原理：钱从哪里来</h2>
+<h3 id="c1-0">本章结论</h3>
+<ol>
+<li>顺序是：Binance 盘口出现压力 → <strong>我们的模型给出预测信号</strong> → BTC 价格动 → Polymarket 的 YES 价格跟。</li>
+<li><strong>赚钱靠一笔交易的两步：</strong>
+<ul>
+<li><strong>第一步，预测 BTC 接下来的走势。</strong> 信号一出现就马上买。</li>
+<li><strong>第二步，等 BTC 真的动。</strong> Polymarket 跟着涨，手里的仓位就赚钱。</li>
+</ul>
+</li>
+<li>前提是单子到的时候，Polymarket 还是旧价。旧引擎做得到；NEX 上单子到时价格已经涨了大半，剩下的不够付成本。</li>
+<li>这不是无风险套利。预测错方向，或者单子到晚了，都会亏。</li>
+</ol>
+<h3 id="c1-1">1.1 市场是什么</h3>
+<p>Polymarket 每 5 分钟开一场“BTC 涨还是跌”。</p>
+<ul>
+<li>猜涨买 YES，猜跌买 NO。猜对每份得 1 美元，猜错得 0。</li>
+<li>YES 卖 0.50 美元，意思是市场认为涨的机会约 50%。</li>
+<li>这场结束之前可以卖出，不用等结果。</li>
+<li>BTC 一动，涨跌的机会就变，YES 的价格也该跟着变。</li>
+</ul>
+<p>BTC 价格先在 Binance 上动，Polymarket 再跟着改价。<strong>改得慢，就有旧价可以买。</strong></p>
+<h3 id="c1-2">1.2 一笔交易的时间线</h3>
+<figure><img src="fig1-1-timeline.png" width="1760" height="1728" loading="lazy" alt="压力信号、Binance、Polymarket 的先后"><figcaption>图 1.1</figcaption></figure>
+<p><strong>看图要分两段：</strong></p>
+<ul>
+<li><strong>压力出现前</strong>：盘口两边差不多，没有方向。Binance 和 Polymarket 的价格都基本不动，没有可做的交易。</li>
+<li><strong>压力中</strong>（橙色）：盘口开始偏向一边，几百毫秒后 Binance 跳动。旧引擎上，压力都过去了，Polymarket 还没怎么动，<strong>这段空档就是我们的机会</strong>。NEX 上，压力还没结束，Polymarket 就已经开始跟了，空档几乎没有。</li>
+</ul>
+<p><strong>橙色三角是压力信号。</strong> 盘口从这里开始偏向一边，提示 BTC 要涨，这时价格还是平的。虚线箭头是信号指的方向，蓝线是后来真实的走势。三角和橙色区域是示意，不是策略的真实信号：这时的压力还很弱，起点也不固定，不能当成我们领先的时间。真实信号之后的情况，看最下排。</p>
+<p><strong>最下排是我们的单子。</strong> 策略的真实信号一出现就发单：旧引擎上拿到 A 价，还是旧价；NEX 上拿到 B 价，已经贵了约 4 美分。图里按当时的等待时间算：旧引擎 150 毫秒，NEX 那几天 100 毫秒，所以单子在 220 和 170 毫秒到达。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>步骤</th>
+<th style="text-align:right">旧引擎（12-10、12-11）</th>
+<th style="text-align:right">NEX（12-16、12-17）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① 压力中（跳动前 → 跳动后）</td>
+<td style="text-align:right">700 → 170 毫秒</td>
+<td style="text-align:right">330 → 140 毫秒</td>
+</tr>
+<tr>
+<td>跳动前 200 毫秒的压力，范围 −1 到 1</td>
+<td style="text-align:right">+0.10</td>
+<td style="text-align:right">+0.07</td>
+</tr>
+<tr>
+<td>② Binance 期货跳动</td>
+<td style="text-align:right">约 3.9 bp</td>
+<td style="text-align:right">约 3.8 bp</td>
+</tr>
+<tr>
+<td>③ YES 开始动（变动满 1 美分），中位数</td>
+<td style="text-align:right"><strong>674 毫秒</strong></td>
+<td style="text-align:right"><strong>110 毫秒</strong></td>
+</tr>
+<tr>
+<td>3 秒后 YES 一共走了</td>
+<td style="text-align:right">7.5 美分</td>
+<td style="text-align:right">7.9 美分</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>两边的跳动差不多大，YES 最后走的幅度也差不多。<strong>差别主要在快慢。</strong></p>
+<h3 id="c1-3">1.3 第一步：预测 BTC 接下来的走势</h3>
+<p>我们的模型看 Binance 的盘口压力和成交，预测 BTC 接下来往哪边走。<strong>信号一出现，就马上买。</strong></p>
+<figure class=small><img src="fig1-2-trend.png" width="1280" height="704" loading="lazy" alt="模型越有把握，BTC 越常按预测走：从最有把握的 30% 到 1%，一档比一档高，都高于不用模型；图上没有标数字"><figcaption>图 1.2</figcaption></figure>
+<p><strong>模型越有把握，BTC 越常按预测的方向走</strong>，而且一直比不用模型好。</p>
+<p><strong>预测越准，每份赚得越多。</strong> 回测里，只做更有把握的信号，每份赚得更多，但交易机会也更少。</p>
+<h3 id="c1-4">1.4 第二步：买进之后，BTC 动，Polymarket 跟</h3>
+<p>信号一出现就发单。单子要走 70 毫秒，再等 PM taker latency（现在 50 毫秒）才能成交。</p>
+<p><strong>单子到的时候，要买的那一边涨了多少？</strong> 下表是策略真实信号之后，卖一价的平均变化：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>信号之后</th>
+<th style="text-align:right">旧引擎（313 个信号）</th>
+<th style="text-align:right">NEX（202 个信号）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单子到达时，我们买入</td>
+<td style="text-align:right"><strong>+0.3 美分（A 价）</strong></td>
+<td style="text-align:right"><strong>+3.7 美分（B 价）</strong></td>
+</tr>
+<tr>
+<td>5 秒</td>
+<td style="text-align:right">+6.0 美分</td>
+<td style="text-align:right">+5.2 美分</td>
+</tr>
+<tr>
+<td><strong>买入之后还能涨</strong></td>
+<td style="text-align:right"><strong>5.8 美分</strong></td>
+<td style="text-align:right"><strong>1.5 美分</strong></td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>假设价格在 0.50 附近，一进一出的成本约 3.5 美分（见 1.5）。所以：</p>
+<ul>
+<li><strong>旧引擎：</strong> 先按旧价买到，后面的涨幅归我们，扣掉成本还有剩。</li>
+<li><strong>NEX：</strong> 信号之后的涨幅差不多，但大半在单子到达之前就走完了，剩下的不够付成本。这是<a href="#c4">第 4 章</a>的重点。</li>
+</ul>
+<p>5 秒只是用来比较买入时机。真实交易多半拿得更久，所以这张表不能直接和<a href="#c4">第 4 章</a>每笔赚多少比。</p>
+<h3 id="c1-5">1.5 账怎么算</h3>
+<blockquote>
+<p>每份净赚 = 卖出价 − 买入价 − 两次吃单手续费</p>
+</blockquote>
+<ul>
+<li>手续费每次 = 0.05 × p × (1 − p)。价格 0.50 时最贵，每份 1.25 美分。</li>
+<li>买一和卖一之间约差 1 美分。</li>
+<li><strong>假设</strong>买卖价格都在 0.50 附近，一进一出的成本约 <strong>3.5 美分</strong>。YES 要朝我们走得比这更多，才赚钱。0.50 只是为了算账方便，不是真实成交价；价格离 0.50 越远，手续费越低。</li>
+</ul>
+<p><strong>两个真实行情的例子。</strong> 假设信号正好出现在跳动那一刻，马上下单，到达时按卖一买入，跳动 2 秒后按买一卖出：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align:right">旧引擎，12-10 07:20:31 UTC</th>
+<th style="text-align:right">NEX，12-16 13:40:29 UTC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>方向</td>
+<td style="text-align:right">跌，买 NO</td>
+<td style="text-align:right">跌，买 NO</td>
+</tr>
+<tr>
+<td>跳动时 NO 的卖一</td>
+<td style="text-align:right">0.50</td>
+<td style="text-align:right">0.74</td>
+</tr>
+<tr>
+<td>买入价</td>
+<td style="text-align:right"><strong>0.50，还是旧价</strong></td>
+<td style="text-align:right"><strong>0.76，已经涨了</strong></td>
+</tr>
+<tr>
+<td>2 秒后卖出价</td>
+<td style="text-align:right">0.54</td>
+<td style="text-align:right">0.75</td>
+</tr>
+<tr>
+<td>差价</td>
+<td style="text-align:right">+4.0 美分</td>
+<td style="text-align:right">−1.0 美分</td>
+</tr>
+<tr>
+<td>两次手续费</td>
+<td style="text-align:right">−2.5 美分</td>
+<td style="text-align:right">−1.8 美分</td>
+</tr>
+<tr>
+<td><strong>每份净赚</strong></td>
+<td style="text-align:right"><strong>+1.5 美分</strong></td>
+<td style="text-align:right"><strong>−2.8 美分</strong></td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<div class="turn"><a href="#c0">上一章：一页看完</a><a href="#c2">下一章：从盘口到预测</a></div><p class="rights">策略盈亏都是回测或模拟，不是真实交易；不是投资建议。见<a href="#c0-4">免责声明</a>。<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. 保留所有权利。转载或引用图、表、文字，请注明出处。</p></article>
+<article id="c2" data-ch="2">
+<h2>第 2 章 从盘口到预测</h2>
+<h3 id="c2-0">本章结论</h3>
+<ol>
+<li>Binance 的盘口压力，能提示 BTC 接下来往哪边走。</li>
+<li>我们用模型读这种压力，一有把握就给出信号。</li>
+<li>模型的预测力在样本外（out-of-sample）得到验证，NEX 上线后依然成立。<strong>利润消失，主要因为我们慢了，不是模型失灵。</strong></li>
+</ol>
+<h3 id="c2-1">2.1 怎么从盘口得到预测</h3>
+<figure class=small><img src="fig2-1-flow.png" width="1285" height="544" loading="lazy" alt="从盘口到预测"><figcaption>图 2.1</figcaption></figure>
+<ol>
+<li><strong>看盘口。</strong> 买单比卖单多，价格更容易涨；卖单比买单多，价格更容易跌。</li>
+<li><strong>模型判断。</strong> 模型把盘口和成交的信息合在一起，每秒判断很多次。</li>
+<li><strong>给出信号。</strong> 多数时候没有把握，就不做；有把握时，说出方向：涨或跌。</li>
+</ol>
+<h3 id="c2-2">2.2 样本内和样本外，表现几乎一样</h3>
+<figure class=small><img src="fig2-2-in-out-sample.png" width="1280" height="704" loading="lazy" alt="样本内和样本外对比：每一档样本外都只比样本内低一点点；图上没有标数字"><figcaption>图 2.2</figcaption></figure>
+<ul>
+<li><strong>样本内（in-sample）</strong>：训练模型用的数据。</li>
+<li><strong>样本外（out-of-sample）</strong>：模型没见过的数据，包括训练之前的 61 天和训练之后的 28 天。</li>
+</ul>
+<p>样本外只低一点点（训练之后的那 28 天低得稍多），说明模型学到的是规律，不是死记训练数据。</p>
+<h3 id="c2-3">2.3 为什么不写细节</h3>
+<p>有两部分内容，这份报告<strong>有意没有写</strong>：</p>
+<ul>
+<li><strong>模型：</strong> 用了哪些信息、是什么类型、准确率是多少。所以图上也没有标数字。</li>
+<li><strong>策略：</strong> VT4 和 VT5 是怎么一步步做出来的，用什么规则买和卖。</li>
+</ul>
+<p>这些是我们自己做的，细节要保密，另外写在两份不公开的文档里。</p>
+<p>代价也要说清楚：只看这份报告，读者能看到趋势，但<strong>没法判断模型到底有多强</strong>。盈亏没有藏，赚的和亏的都写在<a href="#c3">第 3 章</a>和<a href="#c4">第 4 章</a>。</p>
+<p><strong>想进一步了解？</strong> 欢迎联系作者：<a href="mailto:lgh0504@gmail.com">lgh0504@gmail.com</a>。请简单介绍一下自己，以及你对哪一部分感兴趣。</p>
+<div class="turn"><a href="#c1">上一章：盈利原理：钱从哪里来</a><a href="#c3">下一章：NEX 之前：能赚多少</a></div><p class="rights">策略盈亏都是回测或模拟，不是真实交易；不是投资建议。见<a href="#c0-4">免责声明</a>。<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. 保留所有权利。转载或引用图、表、文字，请注明出处。</p></article>
+<article id="c3" data-ch="3">
+<h2>第 3 章 NEX 之前：能赚多少</h2>
+<h3 id="c3-0">本章结论</h3>
+<ol>
+<li>NEX 之前，回测里两个策略都赚钱。</li>
+<li>每笔 100 份，平均每笔赚 <strong>3.9 到 4.7 美元</strong>。</li>
+<li>这是<strong>样本外</strong>（out-of-sample）成绩：先定好规则，再在后来的日子上测。</li>
+</ol>
+<h3 id="c3-1">3.1 回测成绩</h3>
+<figure class=small><img src="fig3-1-profit.png" width="1376" height="736" loading="lazy" alt="NEX 之前的累计利润，10-10 到 11-19，每笔 100 份，回测：VT4 到 +40,498 美元，VT5 到 +54,283 美元，两条线基本一路向上，最后一段变平"><figcaption>图 3.1</figcaption></figure>
+<p>最后一段变平，是因为单子变少，不是变成亏钱。</p>
+<p>VT4 和 VT5 是我们的两个策略，用同一套预测。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>每笔 100 份，41 天</th>
+<th style="text-align:right">VT4</th>
+<th style="text-align:right">VT5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>总利润</strong></td>
+<td style="text-align:right"><strong>+$40,498</strong></td>
+<td style="text-align:right"><strong>+$54,283</strong></td>
+</tr>
+<tr>
+<td>平均每天</td>
+<td style="text-align:right">+$988</td>
+<td style="text-align:right">+$1,324</td>
+</tr>
+<tr>
+<td>平均每笔</td>
+<td style="text-align:right">+$3.92</td>
+<td style="text-align:right">+$4.68</td>
+</tr>
+<tr>
+<td>赚钱的天数</td>
+<td style="text-align:right">40 / 41</td>
+<td style="text-align:right">40 / 41</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>这是回测，不是实盘盈亏。已经按当时的费率扣掉手续费，也算了下单延迟。</p>
+<p>前面用来定规则的 35 天也赚钱，但少一些：VT4 +$10,511，VT5 +$20,437。所以这 41 天不能当成平时的水平。后来我们又用这 41 天比较过别的设置，所以它也不算全新的数据；规则没有因此改动。</p>
+<h3 id="c3-2">3.2 回测算得有多严</h3>
+<p>我们尽量往难里算，不挑好的情况：</p>
+<ul>
+<li><strong>精度高。</strong> 用真实盘口回放，时间精确到毫秒。</li>
+<li><strong>按到达时的价格成交。</strong> 不用信号出现时的价格。单子到的时候已经涨过限价，就算没买到。</li>
+<li><strong>按盘口上真有的数量成交。</strong> 从最好的价格开始，最多吃五档。买的时候数量不够，差的部分就算没买到；卖的时候没卖完，剩下的再卖。</li>
+<li><strong>主要的延迟都算。</strong> 信号传输、交易所处理、平台规定的等待，还有手续费。</li>
+<li><strong>延迟取偏慢的值。</strong> 不按最快的算。</li>
+</ul>
+<p><strong>没有单独算的：</strong> 行情传到我们这里和模型计算的时间，还有行情急动时多出来的延迟。也没算我们自己的单子对后面盘口的影响。所以结果可能偏乐观。</p>
+<p><strong>没有验证过的：</strong> Binance 和 Polymarket 的时钟差多少。如果有偏差，文中的毫秒数会跟着偏。NEX 前后用的是同一套数据，所以“变快了很多”这个结论受的影响小。</p>
+<p><a href="#c4">第 4 章</a>的回测方法一样，只是 NEX 之后那段，交易所处理用了别人实测的约 3.5 毫秒，不算偏慢。</p>
+<h3 id="c3-3">3.3 为什么能赚</h3>
+<p>Polymarket 跟得慢。预测对了，我们的单子到的时候，价格多半还没变。</p>
+<p>NEX 上线后，这一点变了，见<a href="#c4">第 4 章</a>。</p>
+<div class="turn"><a href="#c2">上一章：从盘口到预测</a><a href="#c4">下一章：NEX 之后：利润没了</a></div><p class="rights">策略盈亏都是回测或模拟，不是真实交易；不是投资建议。见<a href="#c0-4">免责声明</a>。<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. 保留所有权利。转载或引用图、表、文字，请注明出处。</p></article>
+<article id="c4" data-ch="4">
+<h2>第 4 章 NEX 之后：利润没了</h2>
+<h3 id="c4-0">本章结论</h3>
+<ol>
+<li>NEX 让 Polymarket 跟得快多了。</li>
+<li>同样的策略，从<strong>赚钱变成亏钱</strong>。</li>
+<li>等待时间缩短也没救回来，因为别人也一起变快。</li>
+<li><strong>最理想的情况也只是打平。</strong> 高速网络、伦敦同机房部署、PrivateLink 都算上，单子最快约 123 毫秒到，回测不赚不亏。</li>
+</ol>
+<h3 id="c4-1">4.1 NEX 改变了什么</h3>
+<p>NEX 是 Polymarket 的新撮合引擎，<a href="https://status.polymarket.com/cmxlnvv0u0bjq1bpdgmc602gc">2026-12-14 上线</a>。</p>
+<p>BTC 大跳之后，YES 价格开始跟的时间，从约 <strong>0.7 秒</strong>缩短到约 <strong>0.1 秒</strong>（见<a href="#c1">第 1 章</a>图 1.1）。以前我们的单子到的时候，价格多半还没变；现在多半已经变了。</p>
+<p><strong>会不会是 Binance 变快造成的？</strong> NEX 上线后约一天，Binance 也把一种盘口行情加快了一倍。我们把两件事分开量：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>每段约一天</th>
+<th style="text-align:right">BTC 大跳后，YES 多久开始跟</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>旧引擎</td>
+<td style="text-align:right">约 0.75 秒</td>
+</tr>
+<tr>
+<td><strong>NEX 已上线，Binance 还没加快</strong></td>
+<td style="text-align:right"><strong>约 0.11 秒</strong></td>
+</tr>
+<tr>
+<td>NEX 已上线，Binance 也加快了</td>
+<td style="text-align:right">约 0.12 秒</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="2">© lgh0504</td></tr></tfoot></table></div>
+<p><strong>变快发生在 NEX 上线时，不是 Binance 加快时。</strong> 不过每段只有一天，也不能排除做市商在同一天升级了自己的系统。</p>
+<h3 id="c4-2">4.2 同样的策略，结果反过来</h3>
+<figure class=small><img src="fig4-1-before-after.png" width="1280" height="704" loading="lazy" alt="平均每笔盈亏，每笔 100 份，回测：VT4 从 NEX 之前的 +7.44 美元变成之后的 −4.38 美元，VT5 从 +7.98 美元变成 −3.68 美元"><figcaption>图 4.1</figcaption></figure>
+<p>策略没有变，变的是单子到达时的价格。<strong>买和卖都晚了一步。</strong> 我们拆开看了 12-19 和 12-20 两天，从多到少，损失来自：</p>
+<ol>
+<li><strong>卖便宜了。</strong> 要卖的时候，买家的出价已经先掉了。</li>
+<li><strong>没买到。</strong> 价格已经涨过我们的限价，错过的多半是好机会。</li>
+<li><strong>买贵了。</strong> 买到了，但已经不是便宜的价格。</li>
+</ol>
+<p><strong>如果单子能立刻成交，同样的信号仍然赚钱：</strong></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>NEX 之后，平均每笔（100 份）</th>
+<th style="text-align:right">VT4</th>
+<th style="text-align:right">VT5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>假设没有延迟</td>
+<td style="text-align:right">+$6.91</td>
+<td style="text-align:right">+$7.44</td>
+</tr>
+<tr>
+<td><strong>算上延迟</strong></td>
+<td style="text-align:right"><strong>−$4.38</strong></td>
+<td style="text-align:right"><strong>−$3.68</strong></td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>没有延迟是做不到的，这里只用来说明：<strong>主要输在速度。</strong> NEX 之前，同样假设没有延迟，每笔是 +$8.95 和 +$9.55。所以每笔差的约 12 美元里，约 2 美元和延迟无关，其余约 10 美元来自延迟。</p>
+<p><strong>预测有没有变差？</strong> 我们把 NEX 之前 12 天的预测能力记作 100，只比较波动差不多的时候：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align:right">预测能力</th>
+<th style="text-align:right">95% 区间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NEX 之前 12 天</td>
+<td style="text-align:right">100</td>
+<td style="text-align:right"></td>
+</tr>
+<tr>
+<td>NEX 之后 12 天</td>
+<td style="text-align:right">102</td>
+<td style="text-align:right">97 到 107</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p><strong>没有看到 NEX 让预测变差。</strong> 不过 NEX 之前的那 12 天，已经比 10 月和 11 月低了约 9%，这个下降和 NEX 无关。</p>
+<p>这是回测。NEX 之后只有约一周（12-14 到 12-21），每个策略约 200 笔。样本不多，但两个策略的 95% 区间都整段在零以下：</p>
+<ul>
+<li>VT4：每笔 −$7.11 到 −$1.62</li>
+<li>VT5：每笔 −$5.51 到 −$1.81</li>
+</ul>
+<p>同一场里的几笔交易会一起赚或一起亏，所以区间是按场次重复抽样算的，不是把每笔当成独立的。两个策略用的是同一个预测模型，也不能当成两次独立的验证。</p>
+<p>图 4.1 里的“NEX 之前”是 12-08 到 12-14 这一周，95% 区间是 VT4 每笔 +$5.31 到 +$9.54，VT5 每笔 +$6.67 到 +$9.26。它比<a href="#c3">第 3 章</a>的 4 到 5 美元高，是因为日期和下单设置不同，两章的数不能直接比。</p>
+<h3 id="c4-3">4.3 再快一点行不行</h3>
+<p><strong>单子要多快到，才能赚钱？</strong> 我们拿 NEX 之后的两天（12-19、12-20），同样的信号，只改一个数：从信号出现到单子到达 Polymarket 要多久。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>单子多久到</th>
+<th style="text-align:right">VT4 两天盈亏</th>
+<th style="text-align:right">VT5 两天盈亏</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0（做不到）</td>
+<td style="text-align:right">+$1,022</td>
+<td style="text-align:right">+$1,347</td>
+</tr>
+<tr>
+<td>100 毫秒</td>
+<td style="text-align:right">+$280</td>
+<td style="text-align:right">+$693</td>
+</tr>
+<tr>
+<td>约 150 毫秒</td>
+<td style="text-align:right">−$427</td>
+<td style="text-align:right">−$92</td>
+</tr>
+<tr>
+<td><strong>约 200 毫秒（回测里的我们）</strong></td>
+<td style="text-align:right"><strong>−$804</strong></td>
+<td style="text-align:right"><strong>−$618</strong></td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p><strong>分界线大约在 100 到 150 毫秒之间。</strong> 比这快就赚，比这慢就亏。当时平台规定的等待是 100 毫秒，信号传到伦敦约 70 毫秒，我们最快也要约 170 毫秒，已经过了线。</p>
+<p>这条线只能看个大概：只有两天，Binance 和 Polymarket 的时钟差也没有验证过。时钟差 20 毫秒，线就会移动约 20 毫秒。</p>
+<p><strong>现在只等 50 毫秒，够不够？</strong> 12-21 起，吃单的等待时间降到 50 毫秒，我们的单子到得更早了。但所有人的单子都更早了，价格也变得更早。用 12-21 到 12-25 重新回测：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>单子多久到</th>
+<th style="text-align:right">VT4 四天半盈亏</th>
+<th style="text-align:right">VT5 四天半盈亏</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>75 毫秒</td>
+<td style="text-align:right">+$933</td>
+<td style="text-align:right">+$926</td>
+</tr>
+<tr>
+<td>100 毫秒</td>
+<td style="text-align:right">+$607</td>
+<td style="text-align:right">+$557</td>
+</tr>
+<tr>
+<td><strong>约 123 毫秒（我们最快：70 + 50 + 3.5）</strong></td>
+<td style="text-align:right"><strong>+$17</strong></td>
+<td style="text-align:right"><strong>−$139</strong></td>
+</tr>
+<tr>
+<td>约 150 毫秒（回测里的我们）</td>
+<td style="text-align:right">−$144</td>
+<td style="text-align:right">−$343</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p><strong>最理想的情况，也只是打平。</strong> 123 毫秒已经把能用的都用上了：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>这一段</th>
+<th>按什么算</th>
+<th style="text-align:right">多久</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>信号从东京传到伦敦</td>
+<td>高速网络，销售报价每月约 1,500 美元</td>
+<td style="text-align:right">约 70 毫秒，供应商给的最理想值</td>
+</tr>
+<tr>
+<td>吃单等待</td>
+<td>Polymarket 的规则，省不掉</td>
+<td style="text-align:right">50 毫秒</td>
+</tr>
+<tr>
+<td>下单到交易所</td>
+<td>伦敦同机房部署（colocation），加 PrivateLink 专用连接</td>
+<td style="text-align:right">3.5 毫秒，公开的实测数据</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>按这个速度，VT4 刚好打平，VT5 小亏。而且这还是往好里算的：</p>
+<ul>
+<li>没扣高速网络的费用，按报价四天半约 220 美元。</li>
+<li>没算行情传到我们这里和模型计算的时间，加上之后只会更慢。</li>
+<li>70 毫秒是供应商给的最理想值。</li>
+</ul>
+<p>路上已经省不出时间了。要更快，只能改规则，或者更早发出信号。</p>
+<p>123 毫秒是一段一段加出来的。高速网络的价格和 70 毫秒都来自供应商，PrivateLink 的 3.5 毫秒是<a href="https://x.com/0xpsyche1/status/2135172890161275343">公开的实测数据</a>。我们同样在 AWS 上，预计能得到同样的结果，所以认为这些数可靠。3.5 毫秒是请求来回的时间；行情急的时候，我们的单子还会更慢。</p>
+<p>不过只有四天半，每个策略一百多笔。“我们最快”那一行，两个策略的 95% 区间都跨过零，所以不能说一定亏。但就算按最快的算，也<strong>赚不到让人放心的利润</strong>，这就是我们停下来的原因（见<a href="#c6">第 6 章</a>）。</p>
+<p><strong>更快的两行为什么不算数？</strong> 75 和 100 毫秒两行是赚的，95% 区间都在零以上。但我们现在到不了这么快；就算到了，赚的也只是反应慢的做市商留下的旧价，留不住。原因见<a href="#c5">第 5 章</a>。</p>
+<h3 id="c4-4">4.4 为什么数据这么短</h3>
+<p>NEX 是 2026-12-14 才上线的，写这份报告时只过了两周。这两周里，吃单的等待时间又<a href="https://discord.com/channels/710897173927297116/1473553279421255803/1582520420505231451">改了两次</a>（日期来自 Polymarket 的 Discord，第二次的日期<a href="https://discord.com/channels/710897173927297116/782024576275447848/1584449085291757701">后来更正过</a>）：</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>吃单等待</th>
+<th>日期</th>
+<th style="text-align:right">有多久</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://docs.polymarket.com/changelog/predictions">150 毫秒</a></td>
+<td>12-14 到 12-18</td>
+<td style="text-align:right">约 4 天</td>
+</tr>
+<tr>
+<td>100 毫秒</td>
+<td>12-18 到 12-21</td>
+<td style="text-align:right">约 3 天</td>
+</tr>
+<tr>
+<td>50 毫秒</td>
+<td>12-21 起</td>
+<td style="text-align:right">回测到 12-25，约 4 天半</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>NEX 之前的数据再多，也不能拿来代替，因为那时 Polymarket 跟得慢，是另一个市场。</p>
+<p>所以这一章的数字<strong>够用来决定先停下来，不够用来得出长期规律</strong>。换一种行情，比如波动更大或更小，分界线可能会变。</p>
+<p>那么，现在是谁在定价？见<a href="#c5">第 5 章</a>。</p>
+<div class="turn"><a href="#c3">上一章：NEX 之前：能赚多少</a><a href="#c5">下一章：做市商现在怎么做</a></div><p class="rights">策略盈亏都是回测或模拟，不是真实交易；不是投资建议。见<a href="#c0-4">免责声明</a>。<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. 保留所有权利。转载或引用图、表、文字，请注明出处。</p></article>
+<article id="c5" data-ch="5">
+<h2>第 5 章 做市商现在怎么做</h2>
+<h3 id="c5-0">本章结论</h3>
+<ol>
+<li>做市商最快约 <strong>3.4 毫秒</strong>就能撤单，我们吃单最快也要约 <strong>53.5 毫秒</strong>。</li>
+<li>他们的撤单紧跟 <strong>Binance 盘口的买卖失衡</strong>（order book imbalance）。BTC 价格还没动，就已经开始撤单。</li>
+<li>盘口一失衡，他们约 <strong>0.1 秒</strong>就撤掉有危险的挂单。Binance 最快的多档行情每 <strong>10 毫秒</strong>更新一次，他们可能用的就是这类行情。</li>
+<li>所以我们再快，也只能买到反应慢的做市商留下的旧价。这部分留不住。</li>
+</ol>
+<h3 id="c5-1">5.1 最快的撤单，对最快的吃单</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>动作</th>
+<th>谁在用</th>
+<th style="text-align:right">Polymarket 规定的等待</th>
+<th style="text-align:right">请求来回</th>
+<th style="text-align:right"><strong>最快多久完成</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>撤单</strong>（cancel）</td>
+<td>做市商</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">约 3.4 毫秒</td>
+<td style="text-align:right"><strong>约 3.4 毫秒</strong></td>
+</tr>
+<tr>
+<td><strong>挂单</strong>（post）</td>
+<td>做市商</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">约 3.5 毫秒</td>
+<td style="text-align:right"><strong>约 3.5 毫秒</strong></td>
+</tr>
+<tr>
+<td><strong>吃单</strong>（taker）</td>
+<td>我们</td>
+<td style="text-align:right">50 毫秒</td>
+<td style="text-align:right">约 3.5 毫秒</td>
+<td style="text-align:right"><strong>约 53.5 毫秒</strong></td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="5">© lgh0504</td></tr></tfoot></table></div>
+<p><strong>同时出发，做市商能早约 50 毫秒撤掉。</strong> 这 50 毫秒是规则给的，我们再快也追不回来。</p>
+<p>表里没算 Binance 行情传到伦敦的时间，两边都要花这一段；<a href="#c1">第 1 章</a>的 70 毫秒主要就是它。下面 5.2 的 0.1 秒是从 Binance 盘口变化算起的，已经包含这一段，所以不能和 53.5 毫秒直接比。</p>
+<h3 id="c5-2">5.2 Binance 盘口一失衡，他们就撤</h3>
+<figure class=small><img src="fig5-1-cancel-steps.png" width="1417" height="609" loading="lazy" alt="Binance 买单突然变少，做市商撤单，再换低价重挂"><figcaption>图 5.1</figcaption></figure>
+<p>我们找出这样的时刻：Binance 盘口有一边的挂单突然少了一半以上，买卖突然失衡，而 <strong>BTC 成交价没有动</strong>。结果是：</p>
+<ul>
+<li><strong>有危险的一侧马上撤。</strong> 0.1 秒内的撤单量，是平时的约 <strong>7 倍</strong>。</li>
+<li><strong>另一侧不撤，反而比平时少。</strong> 所以这不是乱撤，是有方向的。</li>
+<li><strong>价格跟着变。</strong> 0.2 秒内，Polymarket 往这个方向走至少 1 美分的占 <strong>37%</strong>；随便挑一个时刻，只有 4%。</li>
+</ul>
+<h3 id="c5-3">5.3 他们可能用更快的 Binance 行情</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Binance 现货行情</th>
+<th style="text-align:right">更新速度</th>
+<th>有几档</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通深度（我们用的）</td>
+<td style="text-align:right">100 毫秒</td>
+<td>多档</td>
+</tr>
+<tr>
+<td><strong>SBE 深度变化</strong></td>
+<td style="text-align:right"><strong>10 毫秒</strong></td>
+<td><strong>不限档数</strong>，只发有变化的价位</td>
+</tr>
+<tr>
+<td>SBE 深度快照</td>
+<td style="text-align:right">50 毫秒</td>
+<td>买卖各 20 档</td>
+</tr>
+<tr>
+<td>SBE 买一卖一</td>
+<td style="text-align:right">实时</td>
+<td>买卖各 1 档</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p><a href="https://github.com/binance/binance-spot-api-docs/blob/master/sbe-market-data-streams.md">SBE</a> 是 Binance 的高速行情接口。<a href="https://github.com/binance/binance-spot-api-docs/blob/master/CHANGELOG.md">2026-12-15</a>，它的深度变化从每 20 毫秒发一次，加快到每 <strong>10 毫秒</strong>一次，正好是 NEX 上线的第二天。单独量过，Polymarket 变快不是它造成的（见<a href="#c4">第 4 章</a>）。</p>
+<p>如果做市商用的是 10 毫秒或实时行情，他们会比我们更早看到盘口变化。他们实际用哪一种，我们看不到。</p>
+<p><strong>这个接口普通用户也能用</strong>，有 API key 就行，我们也可以接。按更新间隔估，换了之后我们能早约 45 毫秒看到盘口变化，没有实测。但做市商很可能已经在用，吃单仍要等 50 毫秒。所以只换行情追不上他们，只能赶在反应慢的做市商前面（见 5.5）。</p>
+<h3 id="c5-4">5.4 他们怎么工作</h3>
+<ol>
+<li><strong>看：</strong> 盯着行情，很可能包括 Binance 盘口的买卖失衡。</li>
+<li><strong>算：</strong> 盘口一变，重新算 YES 值多少钱。</li>
+<li><strong>撤：</strong> 旧价格有危险，马上撤掉。</li>
+<li><strong>挂：</strong> 在新价格重新挂单。</li>
+</ol>
+<p>这几步一直在重复。Binance 价格完全没动时，他们每秒撤掉的量，也差不多等于最好一档的全部挂单。撤掉的量里，<strong>约 79%</strong> 在 1 秒内被同一价位的新挂单补上。</p>
+<p><strong>他们这么做，是因为旧价格会被更快的人吃掉，而撤单几乎没有代价。</strong></p>
+<p>“看”和“算”是我们根据数据推断的。数据里没有账户，看不到有几家做市商，也看不到他们的程序。</p>
+<h3 id="c5-5">5.5 再快一点，为什么也不够</h3>
+<ol>
+<li><strong>规则不对等。</strong> 做市商撤单不用等，我们吃单要等 50 毫秒。看到同一个信号、同时出发，他们永远早约 50 毫秒（见 5.1）。</li>
+<li><strong>他们不比我们晚看到。</strong> 我们模型的预测突然变强、BTC 成交价还没动的时候，做市商已经在撤有危险的挂单，约 60 毫秒后撤得最密集。他们很可能和我们看的是同一样东西，也可能还看别的行情，数据里分不出来。</li>
+<li><strong>所以我们买到的旧价，只来自反应慢的做市商。</strong> 回测里单子 100 毫秒以内到达还赚钱（见<a href="#c4">第 4 章</a>），赚的就是这一部分。</li>
+<li><strong>这一部分留不住。</strong> 回测假设别人不变。真去吃这些单，被吃的做市商要么加快，要么退出；别的吃单者也在抢。吃单等待缩短以后，价格就跟着更早变（见<a href="#c4">第 4 章</a>）。</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>从我们模型的预测突然变强算起</th>
+<th style="text-align:right">大约多久</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>做市商撤单最密集</td>
+<td style="text-align:right">60 毫秒</td>
+</tr>
+<tr>
+<td>我们的单子最快到达（最理想的情况，见第 4 章）</td>
+<td style="text-align:right">123 毫秒</td>
+</tr>
+<tr>
+<td>换成 10 毫秒行情以后，我们的单子最快到达（推算）</td>
+<td style="text-align:right">约 80 毫秒</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="2">© lgh0504</td></tr></tfoot></table></div>
+<p>换成最快的行情，我们大约能赶上他们撤单的高峰，赶不到它前面。</p>
+<p>这一节是推理，不是实测：数据里没有账户，我们没有试过更快的行情，两边的时钟也没有对过，表里的毫秒数有几十毫秒的不确定。</p>
+<div class="turn"><a href="#c4">上一章：NEX 之后：利润没了</a><a href="#c6">下一章：决定：停下来</a></div><p class="rights">策略盈亏都是回测或模拟，不是真实交易；不是投资建议。见<a href="#c0-4">免责声明</a>。<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. 保留所有权利。转载或引用图、表、文字，请注明出处。</p></article>
+<article id="c6" data-ch="6">
+<h2>第 6 章 决定：停下来</h2>
+<h3 id="c6-0">本章结论</h3>
+<ol>
+<li>预测仍然有效，但我们<strong>没有找到能证明赚钱的做法</strong>。就算按最理想的速度算，回测也只是打平。</li>
+<li>不只是我们：NEX 之后的 7 天，不算平台返佣，做市商合起来也接近零。</li>
+<li>所以决定<strong>停下来</strong>。</li>
+</ol>
+<h3 id="c6-1">6.1 这个市场里，谁在赚钱</h3>
+<figure class=small><img src="fig6-1-market-profit.png" width="1462" height="748" loading="lazy" alt="NEX 之后 7 天，整个市场的盈亏：吃单的人 −61.7 万美元，做市商 +5.2 万美元，平台手续费 +56.5 万美元"><figcaption>图 6.1（没算平台返佣和奖励）</figcaption></figure>
+<p>这是 BTC 5 分钟市场 7 天的全部成交，都算到结算为止。</p>
+<ul>
+<li><strong>吃单的人合起来亏钱</strong>，亏的几乎都是手续费。</li>
+<li><strong>做市商合起来接近零。</strong> 平均每份约赚 0.06 美分，和零分不清。</li>
+<li><strong>稳定收钱的是平台。</strong></li>
+</ul>
+<p><strong>这里没有算平台给做市商的返佣和流动性奖励，所以实际的数会有出入。</strong> 返佣最高是<a href="https://docs.polymarket.com/market-makers/maker-rebates">对应手续费的 15%</a>，全部按这个算，7 天最多约 8.5 万美元，比图上的 5.2 万还多。所以算上返佣，做市商合起来可能是小赚的，平台留下的也会少一些。</p>
+<p>市场价格整体已经很准，不算返佣，平均来说，两边都没有便宜可捡。</p>
+<h3 id="c6-2">6.2 我们试过的路</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>做法</th>
+<th>结果</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>吃单，很快卖出</td>
+<td><strong>亏钱</strong></td>
+<td>到手时价格已经变了，还要付两次手续费</td>
+</tr>
+<tr>
+<td>吃单，拿到结算</td>
+<td><strong>没有证明能赚钱</strong></td>
+<td>有几天是赚的，换一段日子就不赚</td>
+</tr>
+<tr>
+<td>让单子更快</td>
+<td><strong>有一点帮助，不够</strong></td>
+<td>只能赶在反应慢的做市商前面：撤单不用等，吃单要等 50 毫秒</td>
+</tr>
+<tr>
+<td>换更快的 Binance 行情</td>
+<td><strong>没有试</strong></td>
+<td>按推算回测里是赚的，但我们认为留不住，见 6.3</td>
+</tr>
+<tr>
+<td>自己做市</td>
+<td><strong>粗略测试是亏的</strong></td>
+<td>好的单轮不到我们，坏的单全给我们</td>
+</tr>
+</tbody>
+<tfoot><tr><td colspan="3">© lgh0504</td></tr></tfoot></table></div>
+<p>这些都是回测或模拟，不是真钱的结果。</p>
+<h3 id="c6-3">6.3 决定</h3>
+<p><strong>不做，因为赚不到让人放心的利润。</strong></p>
+<p>我们没有证明它一定亏。但就算按最理想的情况算，高速网络（销售报价每月约 1,500 美元）、伦敦同机房部署和 PrivateLink 都用上，回测里也只是在打平上下，还没扣网络费用（见<a href="#c4">第 4 章</a>）。实盘只会更难：行情急的时候单子更慢，还有没算进去的耗时。利润薄成这样，不值得拿真钱去冒险。</p>
+<p><strong>那再加快呢？</strong> 换成最快的 Binance 行情，我们的单子大约 80 毫秒到（推算，见<a href="#c5">第 5 章</a>）。回测里 75 毫秒到达是赚的：四天半约 930 美元，每天约 200 美元，每笔 100 份（见<a href="#c4">第 4 章</a>）。我们没有因此改变决定，有三个原因：</p>
+<ul>
+<li><strong>赚的是慢做市商的钱，留不住。</strong> 那时做市商撤单的高峰已经到了，剩下的旧价来自反应慢的人。回测假设他们不变；真去吃这些单，他们要么加快，要么退出（见<a href="#c5">第 5 章</a>）。</li>
+<li><strong>省下的时间会被吃掉一部分。</strong> 回测没算行情传到我们这里和模型计算的时间。</li>
+<li><strong>证据太少。</strong> 只有四天半，换行情也没有实测。</li>
+</ul>
+<p>所以这是一个没有验证的可能，不是可靠的利润。</p>
+<p>这个结论只说 BTC 5 分钟市场，和我们现在的速度。它不等于别人赚不到，也不等于别的市场不行。</p>
+<h3 id="c6-4">6.4 什么时候值得再看</h3>
+<ul>
+<li>交易规则大改，比如手续费或吃单的等待时间。</li>
+<li>能比做市商更早知道 BTC 要动，早到足以抵掉吃单要等的 50 毫秒。只是更快地看到同样的盘口不够：他们也能用同样的行情，撤单还不用等（见<a href="#c5">第 5 章</a>）。</li>
+</ul>
+<h3 id="c6-5">6.5 留下了什么</h3>
+<ul>
+<li><strong>一个经过样本外检验的预测模型。</strong> 它没有失灵，只是在这里换不成利润。</li>
+<li><strong>弄清了利润为什么消失。</strong> 主要是别人更快，没有看到是模型的问题。</li>
+<li><strong>一次用数据做的决定。</strong> 没有赚钱的证据，就停下来。</li>
+</ul>
+<div class="turn"><a href="#c5">上一章：做市商现在怎么做</a></div><p class="rights">策略盈亏都是回测或模拟，不是真实交易；不是投资建议。见<a href="#c0-4">免责声明</a>。<br>© 2026 <a href="https://github.com/lgh0504">lgh0504</a>. 保留所有权利。转载或引用图、表、文字，请注明出处。</p></article>
+</main></div><script>
+const count = document.querySelectorAll('article').length;
+let chapter = 0;
+function show(section) {
+  document.querySelectorAll('article, .sections').forEach(e => e.classList.toggle('on', +e.dataset.ch === chapter));
+  document.querySelectorAll('aside a[data-go]').forEach(a => +a.dataset.go === chapter ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const target = section === undefined ? null : document.getElementById(`c${chapter}-${section}`);
+  target ? target.scrollIntoView() : scrollTo(0, 0);
+}
+function read() {      // address: #c3 or #c3-1 (chapter, section)
+  const m = location.hash.match(/^#c(\d+)(?:-(\d+))?$/);
+  if (m && +m[1] < count) chapter = +m[1];
+  document.querySelector('.language').hash = location.hash;      // same place in the other language
+  show(m ? m[2] : undefined);
+}
+addEventListener('hashchange', read);
+read();
+</script></body></html>

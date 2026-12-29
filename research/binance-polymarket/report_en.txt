@@ -1,0 +1,525 @@
+﻿# Binance–Polymarket Latency Arbitrage on Order Book Imbalance: How a Faster Engine Ended Our Edge
+
+BTC 5-minute markets, a backtest study
+By Guanhao Liu (lgh0504), independent engineer, with the help of Claude Code and Codex
+Published 2026-12-30
+https://github.com/lgh0504 | lgh0504@gmail.com
+
+The author directed the research and made the decisions. The text was written mainly by Claude and reviewed by a human. Some details of the model and the strategies are kept private. If you want to know more, please contact the author (see 2.3).
+
+# Chapter 0: The whole story on one page
+
+## In short
+
+**We used pressure in the Binance order book to predict BTC's next few seconds, and bought on Polymarket before it caught up. That made money in backtests. Then Polymarket launched NEX, a faster engine. The profit disappeared, and we stopped.**
+
+**Even the best case only breaks even.** With a high-speed network (quoted by sales at about $1,500 a month), colocation in London and a London PrivateLink connection all counted in, our fastest order arrives after about 123 ms. In the backtest at that speed, over four and a half days VT4 made $17 and VT5 lost $139, before the network cost. There is no more time to save on the route (see Chapter 4).
+
+**VT4 and VT5** are our two strategies. They use the same predictions but were built for different signal times from Tokyo to London:
+
+- **VT4:** about 100 ms.
+- **VT5:** about 70 ms, a faster line.
+
+To be careful, the backtest in Chapter 3 uses slower times: 120 ms for VT4 and 80 ms for VT5.
+
+## What happened on Polymarket
+
+NEX is Polymarket's new **matching engine**, the system that pairs buy orders with sell orders.
+
+| 2026 | What changed | When our order arrived |
+|---|---|---|
+| Before Dec 14 | Old engine: follows BTC after about 0.7 s | Usually still the old price |
+| **Dec 14** | **NEX goes live**: follows in about 0.1 s | The price had usually moved |
+| Dec 18 and 21 | Taker wait cut from 150 ms to 50 ms | Still not fast enough |
+
+[Figure, picture not included: Before and after NEX: Polymarket reacts in 0.7 s, then 0.1 s; our average profit per trade goes from +$7.7 to −$4.0]
+
+*Figure 0.1*
+
+The right-hand chart compares backtests of about one week each before and after NEX: Dec 8 to 14, and Dec 14 to 21. We saw no sign that NEX made our predictions worse (see Chapter 4). Polymarket got faster.
+
+## The story
+
+1. **How it made money.** Pressure shows up in the Binance order book first, BTC moves next, and Polymarket follows last. We predicted the move and bought while the old price was still there. (Chapter 1)
+2. **The predictions hold up.** On data the model had never seen, it did almost as well. (Chapter 2)
+3. **It used to be profitable.** In a 41-day backtest before NEX, our two strategies made about $40,000 and $54,000, at 100 shares per trade. (Chapter 3)
+4. **Then it stopped working.** After NEX, the same strategies lost money. The cheap price was gone when we bought, and we were late again when we sold. (Chapter 4)
+5. **Who is faster than us.** When the Binance order book becomes unbalanced, market makers cancel within about 0.1 seconds. They can cancel with no wait. Our taker orders must wait 50 ms. So however fast we get, we can only get ahead of the slow market makers. (Chapter 5)
+6. **The decision.** We tried several other approaches, and none was proven to make money. Across the whole market, even market makers together earned close to zero, before platform rebates. So we stopped. (Chapter 6)
+
+## What we learned
+
+- **A correct prediction is not a profit.** You also have to get the price before others do.
+- **The profit came from others being slow.** When they got faster, it was gone.
+- **The rules can change.** One new engine turned a profitable strategy into a losing one.
+
+All our profits and losses are from backtests, not live trading. We made the backtests hard on ourselves: they replay the real order book to the millisecond and include fees and the main delays. The time for market data to reach us and for the model to run is not counted separately, so the results may be somewhat optimistic. NEX has been live for only two weeks, so the results after it cover just a few days (see Chapter 4).
+
+## Disclaimer
+
+- **No real money.** Every profit and loss shown for our strategies comes from backtests or simulations on past market data, not from real trading.
+- **Real trading can differ from a backtest.** Real orders may be slower, may not fill, or may fill at a worse price. Past results do not predict future results.
+- **For research and discussion only.** This is not investment advice, and not an invitation to trade.
+- **The data may contain errors or gaps.** We do not guarantee that the content is accurate or complete. You use this report at your own risk, and the author is not liable for any loss that results from it.
+
+# Chapter 1: Where the profit came from
+
+## Key points
+
+1. The order of events: pressure appears in the Binance order book → **our model gives a prediction signal** → BTC moves → the YES price on Polymarket follows.
+2. **The profit comes from one trade in two steps:**
+   - **Step 1: predict where BTC goes next.** Buy as soon as the signal appears.
+   - **Step 2: wait for BTC to move.** Polymarket follows, and the position gains.
+3. This only works if Polymarket still shows the old price when our order arrives. On the old engine it did. On NEX, most of the move is over by then, and what is left does not cover the costs.
+4. This is not risk-free arbitrage. A wrong prediction or a late order loses money.
+
+## 1.1 The market
+
+Every 5 minutes, Polymarket opens a new market: will BTC go up or down?
+
+- Buy YES if you think up, NO if you think down. Each share pays $1 if you are right and $0 if you are wrong.
+- A YES price of $0.50 means the market sees about a 50% chance of up.
+- You can sell before the market ends. You do not have to wait for the result.
+- When BTC moves, the chances change, so the YES price should change too.
+
+BTC moves on Binance first, and Polymarket adjusts its prices afterwards. **When it adjusts slowly, the old price can still be bought.**
+
+## 1.2 Timeline of one trade
+
+[Figure, picture not included: Order of the pressure signal, Binance and Polymarket]
+
+*Figure 1.1*
+
+**Read the figure in two parts:**
+
+- **Before the pressure:** both sides of the order book are about equal, with no direction. Prices on Binance and Polymarket barely move, and there is nothing to trade.
+- **During the pressure** (orange): the order book starts to lean to one side, and a few hundred milliseconds later Binance jumps. On the old engine, the pressure was already over and Polymarket had hardly moved. **That gap was our opportunity.** On NEX, Polymarket starts to follow before the pressure ends, so the gap is almost gone.
+
+**The orange triangle is the pressure signal.** From here the order book leans to one side, which suggests BTC will rise, while the price is still flat. The dashed arrow shows the direction of the signal. The blue line shows what really happened next. The triangle and the orange area are an illustration, not the real strategy signal: the pressure is still weak here and its start is not fixed, so it is not the time by which we lead. For what happens after a real signal, see the bottom row.
+
+**The bottom row is our order.** We send it as soon as a real strategy signal appears. On the old engine it gets price A, still the old price. On NEX it gets price B, already about 4 cents more expensive. The figure uses the taker wait of those days, 150 ms on the old engine and 100 ms on NEX, so the orders arrive at 220 ms and 170 ms.
+
+| Step | Old engine (12-10, 12-11) | NEX (12-16, 12-17) |
+|---|---:|---:|
+| ① Pressure lasts (before the jump → after the jump) | 700 → 170 ms | 330 → 140 ms |
+| 　 Pressure in the 200 ms before the jump, from −1 to 1 | +0.10 | +0.07 |
+| ② Jump in Binance futures | about 3.9 bp | about 3.8 bp |
+| ③ YES starts to move (by 1 cent), median | **674 ms** | **110 ms** |
+| Total YES move after 3 seconds | 7.5 cents | 7.9 cents |
+
+The jumps are about the same size, and YES ends up moving about as far. **The main difference is speed.**
+
+## 1.3 Step 1: predict where BTC goes next
+
+Our model reads the pressure in the Binance order book, together with the trades, and predicts which way BTC goes next. **As soon as the signal appears, we buy.**
+
+[Figure, picture not included: The more confident the model, the more often BTC moves as predicted: from its strongest 30% of predictions to its strongest 1%, each step is higher, and all are above having no model; the figure shows no numbers]
+
+*Figure 1.2*
+
+**The more confident the model is, the more often BTC moves the way it predicted**, and it is always better than having no model.
+
+**Better predictions earn more per share.** In backtests, taking only the more confident signals earned more per share, but gave fewer trades.
+
+## 1.4 Step 2: after we buy, BTC moves and Polymarket follows
+
+We send the order as soon as the signal appears. It travels for 70 ms, then waits for the PM taker latency (now 50 ms) before it can fill.
+
+**How far has our side already risen when the order arrives?** The table shows the average change in the best ask after real strategy signals:
+
+| After the signal | Old engine (313 signals) | NEX (202 signals) |
+|---|---:|---:|
+| Order arrives and we buy | **+0.3 cents (price A)** | **+3.7 cents (price B)** |
+| 5 seconds | +6.0 cents | +5.2 cents |
+| **Still to gain after we buy** | **5.8 cents** | **1.5 cents** |
+
+If we assume a price near 0.50, buying and selling costs about 3.5 cents (see 1.5). So:
+
+- **Old engine:** we bought at the old price and kept the move that followed. After costs, there was profit left.
+- **NEX:** the move after the signal is about as large, but most of it happens before our order arrives. The rest does not cover the costs. This is the subject of Chapter 4.
+
+The 5 seconds are only for comparing when we get in. Real trades are usually held longer, so this table cannot be compared directly with the profit per trade in Chapter 4.
+
+## 1.5 The math
+
+> Net profit per share = sell price − buy price − two taker fees
+
+- Each fee = 0.05 × p × (1 − p). It is highest at a price of 0.50, at 1.25 cents per share.
+- The gap between the best bid and the best ask is about 1 cent.
+- **Assuming** we buy and sell near 0.50, one round trip costs about **3.5 cents**. YES has to move further than that in our favor to make money. We use 0.50 only to keep the math simple; it is not a real fill price. The further the price is from 0.50, the lower the fee.
+
+**Two examples from real market data.** Assume the signal appears exactly at the jump. We order at once, buy at the best ask when the order arrives, and sell at the best bid 2 seconds after the jump:
+
+| | Old engine, 12-10 07:20:31 UTC | NEX, 12-16 13:40:29 UTC |
+|---|---:|---:|
+| Direction | Down, buy NO | Down, buy NO |
+| Best NO ask at the jump | 0.50 | 0.74 |
+| Buy price | **0.50, still the old price** | **0.76, already higher** |
+| Sell price 2 seconds later | 0.54 | 0.75 |
+| Price difference | +4.0 cents | −1.0 cents |
+| Two fees | −2.5 cents | −1.8 cents |
+| **Net profit per share** | **+1.5 cents** | **−2.8 cents** |
+
+# Chapter 2: From order book to prediction
+
+## Key points
+
+1. Pressure in the Binance order book hints at where BTC goes next.
+2. Our model reads this pressure and gives a signal when it is confident.
+3. The model's predictive power was confirmed out-of-sample, and it still holds after NEX. **The profit disappeared mainly because we were too slow, not because the model failed.**
+
+## 2.1 How the order book becomes a prediction
+
+[Figure, picture not included: From order book to prediction]
+
+*Figure 2.1*
+
+1. **Look at the order book.** With more buy orders than sell orders, the price is more likely to rise. With more sell orders, it is more likely to fall.
+2. **The model decides.** It combines information from the order book and the trades, many times per second.
+3. **Give a signal.** Most of the time the model is not confident, and we do nothing. When it is, it names a direction: up or down.
+
+## 2.2 Almost the same in-sample and out-of-sample
+
+[Figure, picture not included: In-sample and out-of-sample results: at every level, out-of-sample is only slightly lower than in-sample; the figure shows no numbers]
+
+*Figure 2.2*
+
+- **In-sample:** the data used to train the model.
+- **Out-of-sample:** data the model has never seen: the 61 days before training and the 28 days after it.
+
+The out-of-sample results are only slightly lower (a little more so in the 28 days after training). The model learned a real pattern instead of memorizing the training data.
+
+## 2.3 Why the details are left out
+
+Two things are **left out on purpose**:
+
+- **The model:** what information it uses, what type of model it is, and how accurate it is. This is also why the figures show no numbers.
+- **The strategies:** how VT4 and VT5 were built step by step, and the rules they use to buy and sell.
+
+We built these ourselves and keep the details private. They are written up in two separate documents that are not published.
+
+This has a cost. From this report alone, readers can see the trend, but **cannot judge how strong the model really is**. The profits and losses are not hidden: both are in Chapter 3 and Chapter 4.
+
+**Want to know more?** You are welcome to contact the author at [lgh0504@gmail.com](mailto:lgh0504@gmail.com). Please say briefly who you are and which part interests you.
+
+# Chapter 3: Before NEX: how much it made
+
+## Key points
+
+1. Before NEX, both strategies made money in backtests.
+2. At 100 shares per trade, the average trade made **$3.9 to $4.7**.
+3. These results are **out-of-sample**: we fixed the rules first, then tested them on later days.
+
+## 3.1 Backtest results
+
+[Figure, picture not included: Total profit before NEX, Oct 10 to Nov 19, 100 shares per trade, backtest: VT4 reaches +$40,498 and VT5 +$54,283; both lines rise most of the way and flatten at the end]
+
+*Figure 3.1*
+
+The lines flatten at the end because there were fewer trades, not because the strategies started to lose.
+
+VT4 and VT5 are our two strategies. They use the same predictions.
+
+| 100 shares per trade, 41 days | VT4 | VT5 |
+|---|---:|---:|
+| **Total profit** | **+$40,498** | **+$54,283** |
+| Average per day | +$988 | +$1,324 |
+| Average per trade | +$3.92 | +$4.68 |
+| Profitable days | 40 / 41 | 40 / 41 |
+
+This is a backtest, not live trading. Fees at the rate of that time and order latency are already included.
+
+The 35 days before that, which we used to set the rules, also made money, but less: VT4 +$10,511, VT5 +$20,437. So these 41 days should not be read as the normal level. We later used the same 41 days to compare other settings, so they are no longer completely fresh data. The rules were not changed because of that.
+
+## 3.2 How strict the backtest is
+
+We tried to make the backtest hard on ourselves, not to pick the good cases:
+
+- **High resolution.** It replays the real order book, with times to the millisecond.
+- **Fills at the price on arrival.** We never use the price at the moment of the signal. If the price has moved past our limit when the order arrives, it counts as not filled.
+- **Only the shares really on the book.** Orders fill from the best price, through at most five price levels. When buying, what is not there counts as not bought. When selling, what is left is sold again later.
+- **The main delays are included.** Signal travel time, exchange processing, the platform's required wait, and fees.
+- **Latency on the slow side.** We do not assume our fastest times.
+
+**Not counted separately:** the time for market data to reach us and for the model to run, and the extra delay when the market moves fast. The effect of our own orders on the book afterwards is not counted either. So the results may be somewhat optimistic.
+
+**Not verified:** how far apart the Binance and Polymarket clocks are. Any gap would shift the millisecond figures in this report. The data before and after NEX come from the same sources, so the finding that Polymarket became much faster is less affected.
+
+The backtests in Chapter 4 use the same method. Only the part after NEX uses about 3.5 ms for exchange processing, measured by a third party, which is not on the slow side.
+
+## 3.3 Why it made money
+
+Polymarket followed slowly. When the prediction was right, the price usually had not changed yet when our order arrived.
+
+NEX changed that. See Chapter 4.
+
+# Chapter 4: After NEX: the profit is gone
+
+## Key points
+
+1. NEX made Polymarket follow much faster.
+2. The same strategies went **from making money to losing money**.
+3. A shorter wait did not save the strategies, because everyone else got faster too.
+4. **Even the best case only breaks even.** With a high-speed network, colocation in London and PrivateLink all counted in, our fastest order arrives after about 123 ms, and the backtest neither makes nor loses money.
+
+## 4.1 What NEX changed
+
+NEX is Polymarket's new matching engine, [live since 2026-12-14](https://status.polymarket.com/cmxlnvv0u0bjq1bpdgmc602gc).
+
+After a big BTC jump, the YES price used to start following after about **0.7 seconds**. Now it takes about **0.1 seconds** (see Figure 1.1 in Chapter 1). Before, the price usually had not changed when our order arrived. Now it usually has.
+
+**Could a faster Binance be the reason?** About one day after NEX went live, Binance also doubled the speed of one of its order book feeds. We measured the two changes separately:
+
+| About one day each | How soon YES starts to follow a big BTC jump |
+|---|---:|
+| Old engine | About 0.75 s |
+| **NEX live, Binance not yet faster** | **About 0.11 s** |
+| NEX live, Binance faster too | About 0.12 s |
+
+**The speed-up came with NEX, not with the faster Binance feed.** Still, each period is only one day, and we cannot rule out that market makers upgraded their own systems on the same day.
+
+## 4.2 Same strategies, opposite result
+
+[Figure, picture not included: Average profit per trade, 100 shares, backtest: VT4 +$7.44 before NEX and −$4.38 after; VT5 +$7.98 before and −$3.68 after]
+
+*Figure 4.1*
+
+The strategies did not change. The prices our orders met did. **We were late both when buying and when selling.** We broke down two days, Dec 19 and 20. From largest to smallest, the losses came from:
+
+1. **Selling too low.** When we wanted to sell, buyers had already lowered their price.
+2. **Not getting filled.** The price had already passed our limit, and most of the trades we missed were good ones.
+3. **Buying too high.** We got the shares, but no longer at the cheap price.
+
+**If orders could fill instantly, the same signals would still make money:**
+
+| After NEX, average per trade (100 shares) | VT4 | VT5 |
+|---|---:|---:|
+| Assuming no delay | +$6.91 | +$7.44 |
+| **With delay** | **−$4.38** | **−$3.68** |
+
+No delay is impossible in practice. It only shows that **we lost mainly on speed.** Before NEX, also assuming no delay, the average was +$8.95 and +$9.55 per trade. So of the roughly $12 lost per trade, about $2 has nothing to do with delay, and the other $10 comes from delay.
+
+**Did the predictions get worse?** We set the prediction strength in the 12 days before NEX to 100, and compare only times with similar volatility:
+
+| | Prediction strength | 95% interval |
+|---|---:|---:|
+| 12 days before NEX | 100 | |
+| 12 days after NEX | 102 | 97 to 107 |
+
+**We saw no sign that NEX made the predictions worse.** But those 12 days before NEX were already about 9% weaker than October and November. That drop has nothing to do with NEX.
+
+This is a backtest. There is only about a week after NEX (Dec 14 to 21), with about 200 trades per strategy. The sample is small, but for both strategies the whole 95% interval is below zero:
+
+- VT4: −$7.11 to −$1.62 per trade
+- VT5: −$5.51 to −$1.81 per trade
+
+Trades in the same market tend to win or lose together, so the intervals come from resampling whole markets, not from treating each trade as independent. Both strategies use the same prediction model, so they are not two independent tests either.
+
+In Figure 4.1, "before NEX" is the week of Dec 8 to 14. The 95% interval is +$5.31 to +$9.54 per trade for VT4 and +$6.67 to +$9.26 for VT5. This is higher than the $4 to $5 in Chapter 3 because the dates and order settings are different, so the two chapters cannot be compared directly.
+
+## 4.3 Would more speed help?
+
+**How soon must an order arrive to make money?** We took two days after NEX (Dec 19 and 20) and the same signals, and changed only one number: the time from the signal to the order reaching Polymarket.
+
+| Order arrives after | VT4, two days | VT5, two days |
+|---|---:|---:|
+| 0 (impossible) | +$1,022 | +$1,347 |
+| 100 ms | +$280 | +$693 |
+| About 150 ms | −$427 | −$92 |
+| **About 200 ms (us, in the backtest)** | **−$804** | **−$618** |
+
+**The dividing line is somewhere around 100 to 150 ms.** Faster than that makes money, slower loses money. At that time the platform's required wait was 100 ms and the signal needs about 70 ms to reach London, so our fastest was about 170 ms, already past the line.
+
+The line is only rough. It comes from two days, and we have not verified how far apart the Binance and Polymarket clocks are. A 20 ms gap would move the line by about 20 ms.
+
+**Is the 50 ms wait short enough?** Since Dec 21 the taker wait is 50 ms, so our orders arrive earlier. But everyone's orders arrive earlier, and the price moves earlier too. We ran the backtest again on Dec 21 to 25:
+
+| Order arrives after | VT4, four and a half days | VT5, four and a half days |
+|---|---:|---:|
+| 75 ms | +$933 | +$926 |
+| 100 ms | +$607 | +$557 |
+| **About 123 ms (our fastest: 70 + 50 + 3.5)** | **+$17** | **−$139** |
+| About 150 ms (us, in the backtest) | −$144 | −$343 |
+
+**Even the best case only breaks even.** The 123 ms already uses everything available:
+
+| Part of the route | Counted as | Time |
+|---|---|---:|
+| Signal from Tokyo to London | A high-speed network, quoted by sales at about $1,500 a month | about 70 ms, the provider's best-case figure |
+| Taker wait | Polymarket's rule, cannot be avoided | 50 ms |
+| Order to the exchange | Colocation in London, with a PrivateLink connection | 3.5 ms, from published measurements |
+
+At this speed, VT4 breaks even and VT5 loses a little. And this is still the favourable way to count:
+
+- The cost of the high-speed network is not taken off. At the quoted price it is about $220 for the four and a half days.
+- The time for market data to reach us and for the model to run is not counted, which can only make us slower.
+- The 70 ms is the provider's best-case figure.
+
+There is no more time to save on the route. To be faster, the rules would have to change, or the signal would have to come earlier.
+
+The 123 ms is added up piece by piece. The price of the high-speed network and the 70 ms both come from the provider, and the 3.5 ms for PrivateLink comes from [published measurements](https://x.com/0xpsyche1/status/2135172890161275343). We are on AWS as well and expect to get the same result, so we consider these numbers reliable. The 3.5 ms is a round trip. When the market moves fast, our orders are slower still.
+
+It is only four and a half days, with a little over 100 trades per strategy. In the "our fastest" row the 95% interval includes zero for both strategies. So a loss is not certain. But even at our fastest there is **no comfortable profit**, and that is why we stopped (see Chapter 6).
+
+**Why do the two faster rows not count?** The 75 ms and 100 ms rows make money, and their 95% intervals are above zero. But we cannot be that fast today. Even if we could, the profit would only be the old prices left by slow market makers, and it would not last. Chapter 5 explains why.
+
+## 4.4 Why the data is so short
+
+NEX only went live on 2026-12-14, two weeks before this report was written. In those two weeks the taker wait [changed twice](https://discord.com/channels/710897173927297116/1473553279421255803/1582520420505231451) (both dates from Polymarket's Discord, the second one [corrected later](https://discord.com/channels/710897173927297116/782024576275447848/1584449085291757701)):
+
+| Taker wait | Dates | How long |
+|---|---|---:|
+| [150 ms](https://docs.polymarket.com/changelog/predictions) | Dec 14 to 18 | About 4 days |
+| 100 ms | Dec 18 to 21 | About 3 days |
+| 50 ms | Since Dec 21 | Backtest to Dec 25, about 4.5 days |
+
+More data from before NEX cannot fill the gap. Polymarket followed slowly then, so it was a different market.
+
+So the numbers in this chapter are **enough to decide to stop for now, but not enough to show a long-term rule**. In calmer or wilder markets the dividing line may move.
+
+So who sets the price now? See Chapter 5.
+
+# Chapter 5: How market makers work now
+
+## Key points
+
+1. A market maker can cancel in about **3.4 ms** at best. Our fastest taker order needs about **53.5 ms**.
+2. Their cancels closely follow the **order book imbalance on Binance**. They start to cancel before the BTC price has moved.
+3. When the book becomes unbalanced, they cancel the quotes at risk within about **0.1 seconds**. The fastest multi-level Binance feed updates every **10 ms**, and they may use a feed like that.
+4. So however fast we get, we can only buy the old prices left by slow market makers. That part does not last.
+
+## 5.1 The fastest cancel against the fastest taker order
+
+| Action | Who uses it | Wait set by Polymarket | Request round trip | **Fastest total time** |
+|---|---|---:|---:|---:|
+| **Cancel** | Market makers | 0 | about 3.4 ms | **about 3.4 ms** |
+| **Post** | Market makers | 0 | about 3.5 ms | **about 3.5 ms** |
+| **Take** (taker order) | Us | 50 ms | about 3.5 ms | **about 53.5 ms** |
+
+**If both start at the same moment, the market maker cancels about 50 ms earlier.** Those 50 ms come from the rules. No speed on our side can win them back.
+
+The table leaves out the time for Binance data to reach London, which both sides need. It makes up most of the 70 ms in Chapter 1. The 0.1 seconds in 5.2 is counted from the change in the Binance book and includes that time, so it cannot be compared directly with 53.5 ms.
+
+## 5.2 They cancel when the Binance book becomes unbalanced
+
+[Figure, picture not included: Buy orders on Binance vanish, market makers cancel, then post again at a lower price]
+
+*Figure 5.1*
+
+We looked for moments when one side of the Binance book suddenly lost more than half of its orders, so the book became unbalanced, while the **BTC trade price did not move**. The result:
+
+- **The side at risk is cancelled at once.** Within 0.1 seconds, cancels are about **7 times** the normal amount.
+- **The other side stays, with even fewer cancels than normal.** So this is not random. It has a direction.
+- **The price follows.** Within 0.2 seconds, Polymarket moves at least 1 cent in that direction **37%** of the time. At a random moment, it is only 4%.
+
+## 5.3 They may use a faster Binance feed
+
+| Binance spot feed | Update speed | Price levels |
+|---|---:|---|
+| Standard depth (what we use) | 100 ms | Several |
+| **SBE depth changes** | **10 ms** | **No fixed limit**, sends only the prices that changed |
+| SBE depth snapshot | 50 ms | 20 on each side |
+| SBE best bid and ask | Real time | 1 on each side |
+
+[SBE](https://github.com/binance/binance-spot-api-docs/blob/master/sbe-market-data-streams.md) is Binance's high-speed market data feed. [On 2026-12-15](https://github.com/binance/binance-spot-api-docs/blob/master/CHANGELOG.md) its depth changes went from every 20 ms to every **10 ms**, one day after NEX went live. Measured separately, it is not what made Polymarket faster (see Chapter 4).
+
+If market makers use the 10 ms or the real-time feed, they see changes in the book before we do. We cannot see which one they really use.
+
+**Ordinary users can use this feed too.** An API key is enough, so we could connect as well. Going by the update intervals, we would see changes in the book about 45 ms earlier. We have not measured this. But market makers very likely use it already, and taker orders still wait 50 ms. So a faster feed alone cannot get us ahead of them. It can only put us ahead of the slow market makers (see 5.5).
+
+## 5.4 How they work
+
+1. **Watch:** follow market data, very likely including the order book imbalance on Binance.
+2. **Price:** when the book changes, work out again what YES is worth.
+3. **Cancel:** if the old price is at risk, pull it at once.
+4. **Post:** place new orders at the new price.
+
+These steps repeat all the time. Even when the Binance price does not move at all, the amount they cancel each second is about equal to everything resting at the best price. **About 79%** of the cancelled size is replaced by new orders at the same price within 1 second.
+
+**They do this because an old price gets taken by someone faster, while a cancel costs almost nothing.**
+
+"Watch" and "Price" are what we infer from the data. The data has no account names, so we cannot see how many market makers there are, or how their programs work.
+
+## 5.5 Why more speed is still not enough
+
+1. **The rules are not equal.** Market makers cancel with no wait. Our taker orders wait 50 ms. With the same signal and the same start, they are always about 50 ms ahead (see 5.1).
+2. **They see it no later than we do.** At moments when our model's prediction suddenly gets stronger while the BTC trade price has not moved, market makers are already cancelling the quotes at risk. Their cancels peak about 60 ms later. Very likely they look at the same thing we do, but they may also use other data. We cannot tell from what we have.
+3. **So the old prices we can buy come only from slow market makers.** In the backtest, orders that arrive within 100 ms still make money (see Chapter 4). That profit is this part.
+4. **This part does not last.** The backtest assumes that nobody else changes. If we really took those quotes, the market makers who lose would either get faster or leave, and other takers compete for the same quotes. When the taker wait got shorter, the price moved earlier too (see Chapter 4).
+
+| Counted from the moment our model's prediction suddenly gets stronger | About how long |
+|---|---:|
+| Market makers' cancels peak | 60 ms |
+| Our fastest order arrives (the best case, see Chapter 4) | 123 ms |
+| Our fastest order with the 10 ms feed (estimate) | about 80 ms |
+
+With the fastest feed we would arrive at about the peak of their cancels, not before it.
+
+This section is reasoning, not a test. The data has no account names, we have not tried the faster feed, and the two clocks have not been checked against each other, so the times in the table can be off by a few tens of milliseconds.
+
+# Chapter 6: The decision to stop
+
+## Key points
+
+1. The predictions still work, but we **found no approach that is proven to make money**. Even at the best possible speed, the backtest only breaks even.
+2. It is not only us: in 7 days after NEX, market makers together were also close to zero, before platform rebates.
+3. So we decided to **stop**.
+
+## 6.1 Who makes money in this market
+
+[Figure, picture not included: Profit and loss of the whole market in 7 days after NEX: takers −$617k, market makers +$52k, platform fees +$565k]
+
+*Figure 6.1 (platform rebates and rewards not included)*
+
+This covers every trade in the BTC 5-minute market over 7 days, held until the result.
+
+- **Takers together lost money**, and almost all of the loss was fees.
+- **Market makers together were close to zero.** They made about 0.06 cents per share, too little to tell apart from zero.
+- **The platform is the one that earns steadily.**
+
+**Platform rebates and liquidity rewards for market makers are not included, so the real numbers will differ.** The top rebate is [15% of the matching fees](https://docs.polymarket.com/market-makers/maker-rebates). If every maker got that, it would be about $85,000 over the 7 days, more than the $52,000 in the figure. So with rebates, market makers together may have made a small profit, and the platform kept less.
+
+Overall, market prices are already accurate. Before rebates, neither side finds anything cheap on average.
+
+## 6.2 What we tried
+
+| Approach | Result | Why |
+|---|---|---|
+| Buy as a taker, sell soon after | **Lost money** | The price had already moved, and there are two fees |
+| Buy as a taker, hold to the result | **Not proven to make money** | Profitable on some days, not in another period |
+| Make our orders faster | **Helps a little, not enough** | We can only get ahead of the slow market makers: cancels do not wait, taker orders wait 50 ms |
+| Switch to a faster Binance feed | **Not tried** | By our estimate the backtest makes money, but we do not think it would last (see 6.3) |
+| Be a market maker ourselves | **Lost money in a rough test** | We miss the good trades and get all the bad ones |
+
+These are all backtests or simulations, not results with real money.
+
+## 6.3 The decision
+
+**We stopped, because we cannot make a comfortable profit.**
+
+We have not proven that it must lose. But even in the best case, with a high-speed network (quoted by sales at about $1,500 a month), colocation in London and PrivateLink all in use, the backtest only comes out around break-even, before the network cost (see Chapter 4). Live trading would be harder: orders are slower when the market moves fast, and some delays are not counted. With a margin this thin, it is not worth risking real money.
+
+**What if we got faster?** With the fastest Binance feed, our orders would arrive after about 80 ms (an estimate, see Chapter 5). In the backtest, orders arriving after 75 ms make money: about $930 in four and a half days, or about $200 a day, at 100 shares per trade (see Chapter 4). This did not change our decision, for three reasons:
+
+- **The profit comes from slow market makers and does not last.** By then the peak of the cancels has already come, and the old prices that remain belong to those who react slowly. The backtest assumes they do not change. If we really took those quotes, they would either get faster or leave (see Chapter 5).
+- **Part of the time saved would be lost again.** The backtest does not count the time for market data to reach us and for the model to run.
+- **There is too little evidence.** It is only four and a half days, and the faster feed has not been tested.
+
+So this is an unverified possibility, not a reliable profit.
+
+This is only about the BTC 5-minute market and our current speed. It does not mean that others cannot make money, or that other markets do not work.
+
+## 6.4 When to look again
+
+- The trading rules change a lot, such as the fees or the taker wait.
+- We can know that BTC will move before the market makers do, early enough to make up for the 50 ms taker wait. Seeing the same order book sooner is not enough: they can use the same feed, and their cancels do not wait (see Chapter 5).
+
+## 6.5 What we keep
+
+- **A prediction model tested out-of-sample.** It did not fail. It just cannot be turned into profit here.
+- **An answer to why the profit disappeared.** Mainly, others are faster. We saw no sign that the model was the problem.
+- **A decision made with data.** With no evidence of profit, we stopped.
+
+---
+All strategy profits and losses are backtests or simulations, not real trading. Not investment advice.
+© 2026 lgh0504. All rights reserved. Please credit the source when you quote or reuse any figure, table or text.

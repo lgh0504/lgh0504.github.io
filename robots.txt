@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://lgh0504.github.io/sitemap.xml
